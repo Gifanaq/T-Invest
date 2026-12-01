@@ -24,10 +24,7 @@
 }
 
 .logoIcon {
-  width: 33px;
-  height: 24px;
   color: var(--color-primary);
-  flex: 0 0 auto;
 }
 
 .navigation {
