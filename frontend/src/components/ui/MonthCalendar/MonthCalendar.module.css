@@ -1,0 +1,68 @@
+.month {
+  min-width: 0;
+  padding: var(--space-2);
+  border: 3px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 4px;
+}
+
+.title {
+  padding: 0 0 var(--space-2);
+  color: var(--color-text-bright);
+  font-family: var(--font-pixel);
+  font-size: 0.625rem;
+  font-weight: 700;
+  text-align: left;
+}
+
+.weekday {
+  padding: 0;
+  color: var(--color-text-muted);
+  font-size: 0.625rem;
+  font-weight: 400;
+  text-align: center;
+}
+
+.day {
+  position: relative;
+  height: 22px;
+  padding: 0;
+  border: 2px solid transparent;
+  font-size: 0.6rem;
+  text-align: center;
+}
+
+.trading {
+  border-color: var(--color-border);
+  color: var(--color-text-bright);
+}
+
+.weekend {
+  border-color: var(--color-surface-muted);
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+}
+
+.holiday {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

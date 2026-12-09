@@ -1,0 +1,5 @@
+.cardsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr); /* 3 равные колонки */
+  gap: var(--space-4); /* отступы между карточками */
+}
