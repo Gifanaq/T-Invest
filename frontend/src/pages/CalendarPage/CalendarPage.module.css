@@ -1,0 +1,185 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-pixel);
+  font-size: 1.625rem;
+  font-weight: 400;
+}
+
+.description {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.yearSelector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.year,
+.selectedYear {
+  min-width: 76px;
+  min-height: 44px;
+  padding: 0 var(--space-2-5);
+  border: 3px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-pixel);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.selectedYear {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  box-shadow: 3px 3px 0 var(--color-black);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  font-size: 0.75rem;
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.legendMarker {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--color-border);
+}
+
+.tradingMarker {
+  background: var(--color-surface);
+}
+
+.weekendMarker {
+  border-color: var(--color-text-muted);
+  background: var(--color-surface-muted);
+}
+
+.holidayMarker {
+  background: var(--color-primary);
+}
+
+.tradingDays {
+  margin: 0 0 0 auto;
+  font-family: var(--font-pixel);
+  font-size: 0.6875rem;
+}
+
+.content {
+  display: grid;
+  grid-template-columns: minmax(0, 760px) minmax(0, 360px);
+  justify-content: space-between;
+  align-items: start;
+  gap: 32px;
+}
+
+.months {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.sessions {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 22px;
+  border: 3px solid var(--color-primary);
+  background: var(--color-surface-muted);
+  box-shadow: 6px 6px 0 var(--color-primary);
+}
+
+.sessionsTitle {
+  margin: 0;
+  color: var(--color-primary-hover);
+  font-family: var(--font-pixel);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.sessionList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3-5);
+  margin: 0;
+}
+
+.session {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.625rem;
+}
+
+.session dd {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.timezone {
+  margin: 0;
+  padding-top: var(--space-3-5);
+  border-top: 2px dashed var(--color-text-muted);
+  color: var(--color-text);
+  font-size: 0.6875rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 1000px) {
+  .content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .months {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .legend {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .tradingDays {
+    margin-left: 0;
+  }
+
+  .months {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sessions {
+    padding: var(--space-4);
+  }
+}

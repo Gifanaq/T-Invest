@@ -24,7 +24,7 @@
 .filter {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2-5);
   color: var(--color-text-muted);
   font-size: 0.75rem;
 }
@@ -52,7 +52,7 @@
 }
 
 .table th {
-  padding: 14px 10px;
+  padding: var(--space-3-5) var(--space-2-5);
   border-bottom: 3px solid var(--color-border);
   color: var(--color-text-muted);
   font-family: var(--font-pixel);
@@ -63,7 +63,7 @@
 }
 
 .table td {
-  padding: 12px 10px;
+  padding: 12px var(--space-2-5);
   border-bottom: 2px dashed var(--color-border-subtle);
   font-size: 0.625rem;
   line-height: 1.6;
@@ -76,7 +76,7 @@
 
 .statusHeading,
 .statusCell {
-  text-align: center;
+  text-align: start;
 }
 
 .returnHeading,
@@ -87,7 +87,7 @@
 
 .status {
   display: inline-block;
-  padding: 2px 10px;
+  padding: 2px var(--space-2-5);
   border: 2px solid var(--color-border);
   font-size: 0.625rem;
 }

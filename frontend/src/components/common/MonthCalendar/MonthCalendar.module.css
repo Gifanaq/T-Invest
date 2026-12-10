@@ -1,23 +1,24 @@
 .month {
   min-width: 0;
-  padding: var(--space-2);
+  padding: var(--space-3-5);
   border: 3px solid var(--color-border);
   background: var(--color-surface);
+  box-shadow: 4px 4px 0 var(--color-black);
 }
 
 .table {
   width: 100%;
   table-layout: fixed;
   border-collapse: separate;
-  border-spacing: 4px;
+  border-spacing: 3px;
 }
 
 .title {
-  padding: 0 0 var(--space-2);
+  padding: 0 0 var(--space-2-5);
   color: var(--color-text-bright);
   font-family: var(--font-pixel);
-  font-size: 0.625rem;
-  font-weight: 700;
+  font-size: 0.6875rem;
+  font-weight: 400;
   text-align: left;
 }
 
@@ -31,7 +32,7 @@
 
 .day {
   position: relative;
-  height: 22px;
+  height: 26px;
   padding: 0;
   border: 2px solid transparent;
   font-size: 0.6rem;
@@ -50,7 +51,7 @@
 }
 
 .holiday {
-  border-color: var(--color-primary);
+  border-color: var(--color-border);
   background: var(--color-primary);
   color: var(--color-on-primary);
 }
