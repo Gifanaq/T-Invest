@@ -4,6 +4,7 @@
   --color-black: #020201;
   --color-surface: #10110f;
   --color-surface-elevated: #263b20;
+  --color-surface-muted: #1c1d1b;
   --color-text: #f6e9f2;
   --color-text-bright: #ffffff;
   --color-text-muted: #b6a3c4;
@@ -16,8 +17,11 @@
   --color-success: #5be3a0;
   --color-success-bg: #0f3d2a;
   --color-danger: #ff6b8a;
+  --color-accent-surface: #263b20;
 
   --space-2: 0.5rem;
+  --space-2-5: 0.625rem;
+  --space-3-5: 0.875rem;
   --space-4: 1rem;
   --space-6: 1.5rem;
   --space-8: 2rem;

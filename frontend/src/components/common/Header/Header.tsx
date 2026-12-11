@@ -1,16 +1,15 @@
-import { Link } from 'react-router';
+import { Link, NavLink } from 'react-router';
 
+import { Icon } from '@/components/ui/Icon';
 import { ROUTES } from '@/config/routes';
 
 import styles from './Header.module.css';
 
-import { Icon } from '@/components/ui/Icon';
-
 const navigation = [
-  { label: 'Дашборд', active: true },
-  { label: 'Данные', active: false },
-  { label: 'Календарь', active: false },
-  { label: 'Исследование', active: false },
+  { label: 'Дашборд', to: ROUTES.home },
+  { label: 'Данные', to: ROUTES.data },
+  { label: 'Календарь', to: ROUTES.calendar },
+  { label: 'Исследование', to: ROUTES.research },
 ] as const;
 
 export function Header() {
@@ -24,14 +23,14 @@ export function Header() {
 
         <nav className={styles.navigation} aria-label="Основная навигация">
           {navigation.map((item) => (
-            <Link
+            <NavLink
               key={item.label}
-              to={ROUTES.home}
-              className={item.active ? styles.activeLink : styles.link}
-              aria-current={item.active ? 'page' : undefined}
+              to={item.to}
+              end={item.to === ROUTES.home}
+              className={({ isActive }) => (isActive ? styles.activeLink : styles.link)}
             >
               {item.label}
-            </Link>
+            </NavLink>
           ))}
         </nav>
       </div>
