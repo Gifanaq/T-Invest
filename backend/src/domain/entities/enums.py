@@ -13,6 +13,11 @@ class DatasetStatus(StrEnum):
 
 
 class InstrumentType(StrEnum):
+    SHARE = "share"
+    INDEX = "index"
+
+
+class RunStatus(StrEnum):
     PENDING = "pending"
     RUNNING = "running"
     COMPLETED = "completed"
