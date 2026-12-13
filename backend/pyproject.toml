@@ -60,6 +60,7 @@ ignore = [
 ]
 
 "conftest.py" = ["ANN", "S101"]
+"alembic/**/*.py" = ["INP001"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["src"]
