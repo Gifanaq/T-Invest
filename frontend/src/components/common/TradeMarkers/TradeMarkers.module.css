@@ -1,0 +1,65 @@
+.green {
+  color: var(--color-success);
+}
+.red {
+  color: var(--color-danger);
+}
+.markers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.marker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 12px;
+  height: 12px;
+  pointer-events: auto;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.triangle {
+  width: 10px;
+  height: 8px;
+  background: currentColor;
+  clip-path: polygon(
+    43% 0,
+    57% 0,
+    57% 25%,
+    72% 25%,
+    72% 50%,
+    86% 50%,
+    86% 75%,
+    100% 75%,
+    100% 100%,
+    0 100%,
+    0 75%,
+    14% 75%,
+    14% 50%,
+    28% 50%,
+    28% 25%,
+    43% 25%
+  );
+}
+.down {
+  transform: rotate(180deg);
+}
+.highlight {
+  z-index: 2;
+  outline: 1px solid currentColor;
+}
+.tradeTip {
+  position: absolute;
+  pointer-events: none;
+  background: var(--color-surface);
+  border: 2px solid currentColor;
+  white-space: nowrap;
+  padding: var(--space-2);
+  line-height: 2;
+  font-size: 10px;
+  text-align: left;
+}

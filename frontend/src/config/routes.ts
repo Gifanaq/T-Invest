@@ -1,4 +1,5 @@
 export const ROUTES = {
+  results: '/results/:id',
   home: '/',
   data: '/data',
   calendar: '/calendar',
