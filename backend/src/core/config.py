@@ -7,22 +7,22 @@ from sqlalchemy.engine import URL
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=(".env", "../.env"),
+        env_file=(".env"),
         env_file_encoding="utf-8",
         extra="ignore",
     )
 
-    app_name: str = "T-Invest Backtester"
-    app_version: str = "0.1.0"
-    debug: bool = False
+    app_name: str
+    app_version: str
+    debug: bool
 
-    postgres_host: str = "localhost"
-    postgres_port: int = 5432
-    postgres_user: str = "postgres"
-    postgres_password: str = ""
-    postgres_db: str = "tinvest_backtester"
+    postgres_host: str
+    postgres_port: int
+    postgres_user: str
+    postgres_password: str
+    postgres_db: str
 
-    data_dir: Path = Path("data")
+    data_dir: Path
 
     @property
     def database_url(self) -> URL:
@@ -38,4 +38,4 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    return Settings() # type: ignore[call-arg]
