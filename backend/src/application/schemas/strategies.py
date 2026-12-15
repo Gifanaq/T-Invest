@@ -3,6 +3,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
+from src.core.exceptions import ErrorMessage
 from src.domain.entities.enums import StrategyName
 
 MIN_ALLOCATION_PCT = Decimal("0")
@@ -30,8 +31,7 @@ class MACrossoverConfig(BaseModel):
     @model_validator(mode="after")
     def validate_window_order(self) -> "MACrossoverConfig":
         if self.fast_window >= self.slow_window:
-            msg = "fast_window must be less than slow_window"
-            raise ValueError(msg)
+            raise ValueError(ErrorMessage.FAST_WINDOW_GE_SLOW_WINDOW)
         return self
 
 
