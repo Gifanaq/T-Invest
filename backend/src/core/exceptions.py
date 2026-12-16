@@ -1,4 +1,5 @@
 from enum import StrEnum
+from typing import ClassVar
 
 
 class ErrorMessage(StrEnum):
@@ -20,3 +21,42 @@ class ErrorMessage(StrEnum):
     STRESS_DATES_OUT_OF_PERIOD = (
         "stress_scenario dates must be within the backtest period"
     )
+    CANDLE_BEGIN_AFTER_END = "candle begin must be less than or equal to end"
+    CANDLE_CLOSE_NOT_POSITIVE = "candle close must be greater than zero"
+    BUY_TARGET_WEIGHT_OUT_OF_RANGE = (
+        "BUY target_weight must be greater than 0 and at most 1"
+    )
+    SELL_TARGET_WEIGHT_OUT_OF_RANGE = (
+        "SELL target_weight must be at least 0 and less than 1"
+    )
+    STRATEGY_TICKERS_EMPTY = "tickers must not be empty"
+    STRATEGY_WEIGHT_TOO_SMALL = "allocation_pct is too small for the number of tickers"
+    INITIAL_CAPITAL_NOT_POSITIVE = "initial_capital must be greater than zero"
+    TIMESTAMPS_NOT_SORTED = "timestamps must be sorted in ascending order"
+    BENCHMARK_BARS_NOT_SORTED = (
+        "benchmark_bars must be sorted by end in ascending order"
+    )
+
+
+class DomainError(Exception):
+    error_code: ClassVar[str] = "DOMAIN_ERROR"
+
+    def __init__(self, message: ErrorMessage | str) -> None:
+        self.message = str(message)
+        super().__init__(self.message)
+
+
+class InvalidMarketDataError(DomainError):
+    error_code: ClassVar[str] = "INVALID_MARKET_DATA"
+
+
+class InvalidOrderError(DomainError):
+    error_code: ClassVar[str] = "INVALID_ORDER"
+
+
+class StrategyConfigurationError(DomainError):
+    error_code: ClassVar[str] = "STRATEGY_CONFIGURATION_ERROR"
+
+
+class BenchmarkError(DomainError):
+    error_code: ClassVar[str] = "BENCHMARK_ERROR"

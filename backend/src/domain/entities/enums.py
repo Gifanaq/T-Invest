@@ -17,6 +17,11 @@ class InstrumentType(StrEnum):
     INDEX = "index"
 
 
+class OrderSide(StrEnum):
+    BUY = "buy"
+    SELL = "sell"
+
+
 class RunStatus(StrEnum):
     PENDING = "pending"
     RUNNING = "running"
