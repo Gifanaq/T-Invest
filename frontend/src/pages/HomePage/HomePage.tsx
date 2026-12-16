@@ -1,6 +1,10 @@
+import { generatePath } from 'react-router';
+
 import { RunHistory, type RunHistoryItem } from '@/components/common/RunHistory';
 import { InfoCard } from '@/components/ui/InfoCard';
 
+import { ROUTES } from '@/config/routes';
+import { results } from '@/mocks';
 import styles from './HomePage.module.css';
 
 const runs: RunHistoryItem[] = [
@@ -60,6 +64,13 @@ const runs: RunHistoryItem[] = [
   },
 ];
 
+const history = runs.map((run) => ({
+  ...run,
+  resultUrl: results.some((result) => result.id === run.id)
+    ? generatePath(ROUTES.results, { id: run.id })
+    : undefined,
+}));
+
 export function HomePage() {
   return (
     <section className={styles.page}>
@@ -87,7 +98,7 @@ export function HomePage() {
           description="время сессий — московское"
         />
       </div>
-      <RunHistory runs={runs} />
+      <RunHistory runs={history} />
     </section>
   );
 }

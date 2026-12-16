@@ -1,0 +1,51 @@
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+.metrics .card {
+  padding: var(--space-5-5);
+  gap: var(--space-3);
+  color: var(--color-metric-label);
+  font-size: 10px;
+}
+.metrics .card:nth-child(n + 4) {
+  background: var(--color-surface-elevated);
+}
+.metrics strong {
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.3;
+}
+.metrics strong:not(.green, .red) {
+  color: var(--color-text);
+}
+.metrics small {
+  font-size: 11px;
+  color: var(--color-metric-hint);
+}
+.green {
+  color: var(--color-success);
+}
+.red {
+  color: var(--color-danger);
+}
+.profit {
+  font-size: 11px;
+}
+@media (max-width: 1040px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .metrics {
+    grid-template-columns: 1fr;
+  }
+  .metrics .card {
+    padding: var(--space-3-5);
+  }
+  .metrics strong {
+    font-size: 15px;
+  }
+}

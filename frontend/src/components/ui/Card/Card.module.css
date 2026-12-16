@@ -1,0 +1,32 @@
+:where(.card) {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  padding: var(--space-6);
+  gap: var(--space-4-5);
+  border: 3px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: var(--space-1-5) var(--space-1-5) var(--color-black);
+}
+:where(.card) h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--color-text);
+}
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-6);
+
+  justify-content: space-between;
+}
+
+@media (max-width: 720px) {
+  :where(.card) {
+    padding: var(--space-3-5);
+  }
+}

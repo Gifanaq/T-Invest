@@ -1,10 +1,13 @@
 import { useId, useState } from 'react';
 
+import { Link } from 'react-router';
+import { Select } from '@/components/ui/Select';
 import styles from './RunHistory.module.css';
 
 export type RunStatus = 'running' | 'completed' | 'failed';
 
 export interface RunHistoryItem {
+  resultUrl?: string;
   id: string;
   strategy: string;
   period: string;
@@ -39,6 +42,7 @@ export function RunHistory({ runs, onOpenRun }: RunHistoryProps) {
     ? runs.filter((run) => run.strategy === selectedStrategy)
     : runs;
 
+  const showActions = Boolean(onOpenRun || runs.some((run) => run.resultUrl));
   return (
     <section className={styles.history} aria-labelledby={titleId}>
       <div className={styles.toolbar}>
@@ -47,7 +51,7 @@ export function RunHistory({ runs, onOpenRun }: RunHistoryProps) {
         </h2>
         <label className={styles.filter}>
           <span>Стратегия</span>
-          <select
+          <Select
             className={styles.select}
             value={selectedStrategy}
             onChange={(event) => setSelectedStrategy(event.target.value)}
@@ -58,7 +62,7 @@ export function RunHistory({ runs, onOpenRun }: RunHistoryProps) {
                 {strategy}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       </div>
 
@@ -78,7 +82,7 @@ export function RunHistory({ runs, onOpenRun }: RunHistoryProps) {
                 Доходн.
               </th>
               <th scope="col">Запущен</th>
-              {onOpenRun && <th scope="col" />}
+              {showActions && <th scope="col" />}
             </tr>
           </thead>
           <tbody>
@@ -107,22 +111,34 @@ export function RunHistory({ runs, onOpenRun }: RunHistoryProps) {
                     : `${RETURN_FORMATTER.format(run.returnPercent)} %`}
                 </td>
                 <td className={styles.launchedAt}>{run.launchedAt}</td>
-                {onOpenRun && (
+                {showActions && (
                   <td className={styles.actionCell}>
-                    <button
-                      type="button"
-                      className={styles.openButton}
-                      onClick={() => onOpenRun(run)}
-                    >
-                      Открыть ›
-                    </button>
+                    {run.resultUrl ? (
+                      <Link
+                        className={styles.openButton}
+                        to={run.resultUrl}
+                        aria-label={`Открыть ${run.id}`}
+                      >
+                        Открыть ›
+                      </Link>
+                    ) : (
+                      onOpenRun && (
+                        <button
+                          type="button"
+                          className={styles.openButton}
+                          onClick={() => onOpenRun(run)}
+                        >
+                          Открыть ›
+                        </button>
+                      )
+                    )}
                   </td>
                 )}
               </tr>
             ))}
             {filteredRuns.length === 0 && (
               <tr>
-                <td className={styles.emptyState} colSpan={onOpenRun ? 8 : 7}>
+                <td className={styles.emptyState} colSpan={showActions ? 8 : 7}>
                   Нет запусков для выбранной стратегии.
                 </td>
               </tr>
