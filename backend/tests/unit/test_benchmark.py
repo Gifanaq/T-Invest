@@ -8,25 +8,8 @@ from src.application.services.benchmark import (
     calculate_benchmark_series,
 )
 from src.core.exceptions import BenchmarkError
-from src.domain.entities.trading import Candle
-from tests.unit.in_memory_provider import InMemoryPITDataProvider
 
 START = datetime(2026, 1, 1, tzinfo=UTC)
-
-
-def candle(ticker: str, end: datetime, close: str) -> Candle:
-    close_price = Decimal(close)
-    return Candle(
-        ticker=ticker,
-        begin=end - timedelta(hours=1),
-        end=end,
-        open=close_price,
-        high=close_price,
-        low=close_price,
-        close=close_price,
-        volume=Decimal("100"),
-        value=close_price * Decimal("100"),
-    )
 
 
 @pytest.mark.parametrize(
@@ -36,11 +19,16 @@ def candle(ticker: str, end: datetime, close: str) -> Candle:
 def test_tracker_calculates_growth_and_decline(
     close: str,
     expected: Decimal,
+    make_candle,
+    make_provider,
 ) -> None:
     first_time = START + timedelta(hours=1)
     second_time = START + timedelta(hours=2)
-    provider = InMemoryPITDataProvider(
-        [candle("IMOEX", first_time, "100"), candle("IMOEX", second_time, close)],
+    provider = make_provider(
+        [
+            make_candle("IMOEX", first_time, "100"),
+            make_candle("IMOEX", second_time, close),
+        ],
         first_time,
     )
     tracker = ImoexBenchmarkTracker(Decimal("1000"))
@@ -50,9 +38,12 @@ def test_tracker_calculates_growth_and_decline(
     assert tracker.step(second_time, provider) == expected
 
 
-def test_tracker_returns_initial_capital_before_first_close() -> None:
-    provider = InMemoryPITDataProvider(
-        [candle("IMOEX", START + timedelta(hours=2), "100")],
+def test_tracker_returns_initial_capital_before_first_close(
+    make_candle,
+    make_provider,
+) -> None:
+    provider = make_provider(
+        [make_candle("IMOEX", START + timedelta(hours=2), "100")],
         START + timedelta(hours=1),
     )
 
@@ -61,12 +52,14 @@ def test_tracker_returns_initial_capital_before_first_close() -> None:
     )
 
 
-def test_daily_benchmark_bars_are_forward_filled_without_lookahead() -> None:
+def test_daily_benchmark_bars_are_forward_filled_without_lookahead(
+    make_candle,
+) -> None:
     first_end = START + timedelta(days=1)
     second_end = START + timedelta(days=2)
     bars = [
-        candle("IMOEX", first_end, "100"),
-        candle("IMOEX", second_end, "110"),
+        make_candle("IMOEX", first_end, "100"),
+        make_candle("IMOEX", second_end, "110"),
     ]
     timestamps = [
         START + timedelta(hours=12),
@@ -85,12 +78,12 @@ def test_daily_benchmark_bars_are_forward_filled_without_lookahead() -> None:
     ]
 
 
-def test_returns_initial_capital_before_first_benchmark_bar() -> None:
+def test_returns_initial_capital_before_first_benchmark_bar(make_candle) -> None:
     timestamps = [START, START + timedelta(hours=1)]
 
     assert calculate_benchmark_series(
         timestamps,
-        [candle("IMOEX", START + timedelta(days=1), "100")],
+        [make_candle("IMOEX", START + timedelta(days=1), "100")],
         Decimal("1234.567"),
     ) == [
         (timestamps[0], Decimal("1234.57")),
