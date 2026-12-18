@@ -24,7 +24,7 @@ export function DateInput({
   max,
   hint,
   error,
-  placeholder = 'ММ/ДД/ГГГГ',
+  placeholder = 'ДД/ММ/ГГГГ',
   disabled = false,
   className,
 }: DateInputProps) {
@@ -34,7 +34,7 @@ export function DateInput({
   const inputRef = useRef<HTMLInputElement>(null);
 
   const [year, month, day] = value ? value.split('-') : [];
-  const formattedValue = value ? `${month}/${day}/${year}` : '';
+  const formattedValue = value ? `${day}/${month}/${year}` : '';
 
   const describedBy = [error && errorId, hint && hintId].filter(Boolean).join(' ') || undefined;
 

@@ -10,20 +10,20 @@ describe('DateInput', () => {
         label="С"
         value=""
         onChange={vi.fn()}
-        hint="Формат ММ/ДД/ГГГГ"
+        hint="Формат ДД/ММ/ГГГГ"
         error="Укажите дату"
       />,
     );
 
     const input = screen.getByLabelText('С');
     expect(input).toBeInvalid();
-    expect(input).toHaveAccessibleDescription('Укажите дату Формат ММ/ДД/ГГГГ');
+    expect(input).toHaveAccessibleDescription('Укажите дату Формат ДД/ММ/ГГГГ');
   });
 
   it('formats YYYY-MM-DD value with slashes', () => {
     render(<DateInput label="С" value="2020-01-03" onChange={vi.fn()} />);
 
-    expect(screen.getByText('01/03/2020')).toBeInTheDocument();
+    expect(screen.getByText('03/01/2020')).toBeInTheDocument();
   });
 
   it('calls onChange when date changes', () => {
