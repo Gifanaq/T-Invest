@@ -60,3 +60,11 @@ class StrategyConfigurationError(DomainError):
 
 class BenchmarkError(DomainError):
     error_code: ClassVar[str] = "BENCHMARK_ERROR"
+
+
+class MarketDataError(Exception):
+    error_code: ClassVar[str] = "MARKET_DATA_ERROR"
+
+
+class MoexIssError(MarketDataError):
+    error_code: ClassVar[str] = "MOEX_ISS_ERROR"
