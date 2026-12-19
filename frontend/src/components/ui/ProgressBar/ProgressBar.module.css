@@ -1,0 +1,19 @@
+.track {
+  display: flex;
+  gap: var(--space-0-75);
+  padding: var(--space-0-75);
+  border: 3px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-black);
+}
+
+.segment {
+  flex: 1 1 0;
+  min-width: 0;
+  height: var(--space-3);
+  background: var(--color-surface-muted);
+}
+
+.filled {
+  background: var(--color-primary);
+}

@@ -6,6 +6,7 @@ import { CalendarPage } from '@/pages/CalendarPage';
 import { HomePage } from '@/pages/HomePage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { ResultsPage } from '@/pages/ResultsPage';
+import { DataPage } from '@/pages/DataPage';
 
 export const router = createBrowserRouter([
   {
@@ -13,6 +14,7 @@ export const router = createBrowserRouter([
     element: <MainLayout />,
     children: [
       { index: true, element: <HomePage /> },
+      { path: ROUTES.data, element: <DataPage /> },
       { path: 'calendar', element: <CalendarPage /> },
       { path: ROUTES.results, element: <ResultsPage /> },
       { path: '*', element: <NotFoundPage /> },
