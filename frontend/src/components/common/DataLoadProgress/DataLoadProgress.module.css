@@ -1,0 +1,24 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4-5);
+  border: 3px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-black);
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--color-text-bright);
+  font-size: 0.8125rem;
+}
+
+.details {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}

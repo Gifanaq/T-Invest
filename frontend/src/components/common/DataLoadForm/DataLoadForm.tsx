@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { SubmitEvent } from 'react';
+import type { SubmitEvent, ReactNode } from 'react';
 
 import { Button } from '@/components/ui/Button';
 import { RadioCardGroup } from '@/components/ui/RadioCardGroup';
@@ -28,6 +28,8 @@ interface DataLoadFormProps {
   /** Ошибка от сервера, например «тикер не найден». */
   error?: string;
   className?: string;
+  /** Блок под кнопкой, например индикатор прогресса загрузки. */
+  children?: ReactNode;
 }
 
 export function DataLoadForm({
@@ -36,6 +38,7 @@ export function DataLoadForm({
   disabled = false,
   error,
   className,
+  children,
 }: DataLoadFormProps) {
   const [values, setValues] = useState<LoadFormValues>({ ...DEFAULT_VALUES, ...initialValues });
   const [submitted, setSubmitted] = useState(false);
@@ -114,6 +117,7 @@ export function DataLoadForm({
       <Button type="submit" className={styles.submit} disabled={disabled}>
         Загрузить версию
       </Button>
+      {children}
     </form>
   );
 }
