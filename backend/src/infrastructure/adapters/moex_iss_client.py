@@ -241,8 +241,10 @@ class MoexIssClient(MarketDataClient):
                 name: cls._decimal(row.get(name))
                 for name in ("open", "close", "high", "low", "volume", "value")
             }
-            if begin is None or end is None or any(
-                value is None for value in values.values()
+            if (
+                begin is None
+                or end is None
+                or any(value is None for value in values.values())
             ):
                 logger.warning("Строка свечи MOEX отброшена из-за некорректных данных")
                 continue
