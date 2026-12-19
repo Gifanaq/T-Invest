@@ -1,29 +1,31 @@
 .PHONY: help \
-        backend-install backend-run backend-test backend-lint backend-fmt backend-mypy backend-lint-fix
-		backend-db-up backend-db-down backend-migrate backend-migration  \
-        frontend-install frontend-build frontend-run frontend-test frontend-lint frontend-fmt frontend-typecheck
+        backend-install backend-run backend-test backend-lint backend-fmt \
+        backend-mypy backend-lint-fix backend-db-up backend-db-down \
+        backend-migrate backend-migration \
+        frontend-install frontend-build frontend-run frontend-test \
+        frontend-lint frontend-fmt frontend-typecheck
 
 help:
-	@echo "Backend:"
-	@echo "  backend-install  - install dependencies"
-	@echo "  backend-run      - run backend"
-	@echo "  backend-test     - run tests"
-	@echo "  backend-lint     - ruff check"
-	@echo "  backend-fmt      - ruff format"
-	@echo "  backend-mypy     - mypy src"
-	@echo "  backend-db-up    - start local PostgreSQL"
-	@echo "  backend-db-down  - stop local PostgreSQL"
-	@echo "  backend-migrate  - apply database migrations"
-	@echo "  backend-migration - create a migration from model changes"
-	@echo ""
-	@echo "Frontend:"
-	@echo "  frontend-install   - install dependencies"
-	@echo "  frontend-build     - production build"
-	@echo "  frontend-run       - run dev server"
-	@echo "  frontend-test      - run tests"
-	@echo "  frontend-lint      - eslint"
-	@echo "  frontend-fmt       - prettier format"
-	@echo "  frontend-typecheck - tsc type check"
+	@echo Backend:
+	@echo   backend-install  - install dependencies
+	@echo   backend-run      - run backend
+	@echo   backend-test     - run tests
+	@echo   backend-lint     - ruff check
+	@echo   backend-lint-fix - ruff check --fix
+	@echo   backend-fmt      - ruff format
+	@echo   backend-mypy     - mypy src
+	@echo   backend-db-up    - start local PostgreSQL
+	@echo   backend-db-down  - stop local PostgreSQL
+	@echo   backend-migrate  - apply database migrations
+	@echo   backend-migration - create a migration from model changes
+	@echo Frontend:
+	@echo   frontend-install   - install dependencies
+	@echo   frontend-build     - production build
+	@echo   frontend-run       - run dev server
+	@echo   frontend-test      - run tests
+	@echo   frontend-lint      - eslint
+	@echo   frontend-fmt       - prettier format
+	@echo   frontend-typecheck - tsc type check
 
 backend-install:
 	cd backend && poetry install
@@ -47,7 +49,7 @@ backend-mypy:
 	cd backend && poetry run mypy src
 
 backend-db-up:
-	cd backend && docker compose up -d db
+	cd backend && docker compose up -d postgres
 
 backend-db-down:
 	cd backend && docker compose down

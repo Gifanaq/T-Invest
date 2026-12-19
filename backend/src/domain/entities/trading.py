@@ -20,7 +20,7 @@ class Candle:
     high: Decimal
     low: Decimal
     close: Decimal
-    volume: Decimal
+    volume: Decimal | None
     value: Decimal
 
     def __post_init__(self) -> None:

@@ -3,6 +3,7 @@ import asyncio
 from datetime import date
 
 from src.application.services.dataset_ingestion import FetchDatasetService
+from src.core.config import get_settings
 from src.core.logging import configure_logging
 from src.domain.entities.dataset_ingestion import FetchDatasetRequest
 from src.infrastructure.adapters.csv_dataset_writer import CsvDatasetWriter
@@ -34,6 +35,7 @@ def parse_args() -> argparse.Namespace:
 
 
 async def run(args: argparse.Namespace) -> None:
+    settings = get_settings()
     date_from = date.fromisoformat(args.date_from)
     date_till = date.fromisoformat(args.date_till)
     tickers = [ticker.upper() for ticker in args.tickers]
@@ -52,7 +54,7 @@ async def run(args: argparse.Namespace) -> None:
         ):
             service = FetchDatasetService(
                 market_data=market_data,
-                csv_writer=CsvDatasetWriter(),
+                csv_writer=CsvDatasetWriter(str(settings.data_dir)),
                 repository=DatasetIngestionRepository(session),
             )
             dataset_id = await service.execute(

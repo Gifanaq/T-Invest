@@ -6,6 +6,7 @@ from decimal import Decimal
 @dataclass(frozen=True, slots=True)
 class Quote:
     begin: datetime
+    end: datetime
     open: Decimal
     close: Decimal
     high: Decimal

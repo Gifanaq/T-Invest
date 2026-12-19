@@ -1,6 +1,7 @@
 import logging
 import time
 from datetime import date, datetime
+from datetime import time as datetime_time
 from decimal import Decimal, InvalidOperation
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -235,16 +236,20 @@ class MoexIssClient(MarketDataClient):
         quotes: list[Quote] = []
         for row in rows:
             begin = cls._moscow_datetime(row.get("begin"))
+            end = cls._moscow_datetime(row.get("end"))
             values = {
                 name: cls._decimal(row.get(name))
                 for name in ("open", "close", "high", "low", "volume", "value")
             }
-            if begin is None or any(value is None for value in values.values()):
+            if begin is None or end is None or any(
+                value is None for value in values.values()
+            ):
                 logger.warning("Строка свечи MOEX отброшена из-за некорректных данных")
                 continue
             quotes.append(
                 Quote(
                     begin=begin,
+                    end=end,
                     open=values["open"],  # type: ignore[arg-type]
                     close=values["close"],  # type: ignore[arg-type]
                     high=values["high"],  # type: ignore[arg-type]
@@ -259,10 +264,30 @@ class MoexIssClient(MarketDataClient):
     def _normalize_index(cls, rows: list[dict[str, object]]) -> list[Quote]:
         quotes: list[Quote] = []
         for row in rows:
-            trade_date = cls._moscow_datetime(row.get("TRADEDATE"))
+            trade_date_value = row.get("TRADEDATE")
+            if not isinstance(trade_date_value, str):
+                continue
+            try:
+                trade_date = date.fromisoformat(trade_date_value)
+            except ValueError:
+                logger.warning(
+                    "Некорректная дата истории индекса MOEX: %r",
+                    trade_date_value,
+                )
+                continue
+            begin = datetime.combine(
+                trade_date,
+                datetime_time(9, 50),
+                tzinfo=MOSCOW,
+            ).astimezone(UTC)
+            end = datetime.combine(
+                trade_date,
+                datetime_time(23, 50),
+                tzinfo=MOSCOW,
+            ).astimezone(UTC)
             names = ("OPEN", "CLOSE", "HIGH", "LOW", "VALUE")
             values = {name.lower(): cls._decimal(row.get(name)) for name in names}
-            if trade_date is None or any(value is None for value in values.values()):
+            if any(value is None for value in values.values()):
                 logger.warning(
                     "Строка истории индекса MOEX отброшена из-за некорректных данных"
                 )
@@ -270,7 +295,8 @@ class MoexIssClient(MarketDataClient):
             volume = cls._decimal(row.get("VOLUME"))
             quotes.append(
                 Quote(
-                    begin=trade_date,
+                    begin=begin,
+                    end=end,
                     open=values["open"],  # type: ignore[arg-type]
                     close=values["close"],  # type: ignore[arg-type]
                     high=values["high"],  # type: ignore[arg-type]

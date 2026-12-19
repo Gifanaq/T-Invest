@@ -11,13 +11,13 @@ from src.domain.interfaces.dataset_csv_writer import (
 
 
 class CsvDatasetWriter(DatasetCsvWriterPort):
-    def __init__(self, data_dir: str = "data") -> None:
+    def __init__(self, data_dir: str) -> None:
         self._data_dir = Path(data_dir)
 
     def prepare_dataset(self, dataset_id: UUID) -> str:
         dataset_directory = self._data_dir / "raw" / str(dataset_id)
         dataset_directory.mkdir(parents=True, exist_ok=True)
-        return str(dataset_directory)
+        return dataset_directory.as_posix()
 
     def write(
         self,
@@ -30,12 +30,13 @@ class CsvDatasetWriter(DatasetCsvWriterPort):
         with path.open("w", encoding="utf-8", newline="") as output:
             writer = csv.writer(output)
             writer.writerow(
-                ["begin", "open", "close", "high", "low", "volume", "value"]
+                ["begin", "end", "open", "close", "high", "low", "volume", "value"]
             )
             for quote in quotes:
                 writer.writerow(
                     [
                         quote.begin.isoformat(),
+                        quote.end.isoformat(),
                         str(quote.open),
                         str(quote.close),
                         str(quote.high),
@@ -47,7 +48,7 @@ class CsvDatasetWriter(DatasetCsvWriterPort):
                 )
         checksum = hashlib.sha256(path.read_bytes()).hexdigest()
         return StoredCsvFile(
-            storage_path=str(directory_path),
+            storage_path=directory_path.as_posix(),
             csv_filename=path.name,
             checksum=checksum,
         )

@@ -38,12 +38,16 @@ class ErrorMessage(StrEnum):
     )
 
 
-class DomainError(Exception):
-    error_code: ClassVar[str] = "DOMAIN_ERROR"
+class AppError(Exception):
+    error_code: ClassVar[str] = "APP_ERROR"
 
     def __init__(self, message: ErrorMessage | str) -> None:
         self.message = str(message)
         super().__init__(self.message)
+
+
+class DomainError(AppError):
+    error_code: ClassVar[str] = "DOMAIN_ERROR"
 
 
 class InvalidMarketDataError(DomainError):
@@ -62,7 +66,7 @@ class BenchmarkError(DomainError):
     error_code: ClassVar[str] = "BENCHMARK_ERROR"
 
 
-class MarketDataError(Exception):
+class MarketDataError(AppError):
     error_code: ClassVar[str] = "MARKET_DATA_ERROR"
 
 

@@ -84,8 +84,8 @@ poetry run python -m scripts.fetch_dataset \
   --tickers SBER GAZP \
   --board TQBR \
   --index-board SNDX \
-  --from 2025-01-10 \
-  --till 2025-01-17 \
+  --from 2024-01-10 \
+  --till 2024-01-17 \
   --timeframe 60 \
   --include-index
 ```
