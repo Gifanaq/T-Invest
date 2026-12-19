@@ -221,3 +221,6 @@ __marimo__/
 node_modules/
 *.tsbuildinfo
 .vite/
+
+# Local backend datasets
+backend/data/
