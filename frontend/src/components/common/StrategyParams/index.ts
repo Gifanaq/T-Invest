@@ -1,0 +1,1 @@
+export { StrategyParams } from './StrategyParams';

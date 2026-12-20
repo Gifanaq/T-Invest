@@ -76,7 +76,7 @@ frontend-test:
 frontend-lint:
 	cd frontend && npm run lint
 
-frontend-fmt:
+make:
 	cd frontend && npm run fmt
 
 frontend-typecheck:

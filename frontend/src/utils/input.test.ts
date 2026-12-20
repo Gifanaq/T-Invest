@@ -1,0 +1,16 @@
+import { sanitizeDecimalInput, sanitizeIntegerInput, sanitizeTickersInput } from './input';
+
+describe('input sanitizers', () => {
+  it('keeps only uppercase Latin letters, commas and spaces for tickers', () => {
+    expect(sanitizeTickersInput('sber123!@, gazp9 лукойл')).toBe('SBER, GAZP ');
+  });
+
+  it('keeps only digits for integers', () => {
+    expect(sanitizeIntegerInput('-12e+3,4.5abc')).toBe('12345');
+  });
+
+  it('keeps only digits and a single comma for decimals', () => {
+    expect(sanitizeDecimalInput('1000a.50,25,99')).toBe('100050,2599');
+    expect(sanitizeDecimalInput('1000,259', 2)).toBe('1000,25');
+  });
+});
