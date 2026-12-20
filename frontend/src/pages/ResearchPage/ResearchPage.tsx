@@ -114,7 +114,9 @@ export function ResearchPage() {
                     </option>
                   ))}
                 </Select>
-                {errors.dataVersionId && <p className={styles.fieldError}>{errors.dataVersionId}</p>}
+                {errors.dataVersionId && (
+                  <p className={styles.fieldError}>{errors.dataVersionId}</p>
+                )}
               </div>
 
               <TextField

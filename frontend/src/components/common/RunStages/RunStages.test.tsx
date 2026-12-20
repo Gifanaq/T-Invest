@@ -8,7 +8,12 @@ describe('RunStages', () => {
       <RunStages
         stages={[
           { id: 'validate', label: 'Проверка параметров', status: 'done', detail: 'готово' },
-          { id: 'simulate', label: 'Симуляция торговли', status: 'active', detail: 'день 412 из 752' },
+          {
+            id: 'simulate',
+            label: 'Симуляция торговли',
+            status: 'active',
+            detail: 'день 412 из 752',
+          },
           { id: 'metrics', label: 'Расчёт метрик', status: 'pending' },
         ]}
       />,

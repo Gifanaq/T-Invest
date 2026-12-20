@@ -60,7 +60,10 @@ describe('research validation', () => {
   it('rejects unsafe extreme values across capital, costs, delay, liquidity, stress and seed', () => {
     const values = {
       ...createDefaultResearchValues('moex-v12'),
-      instruments: Array.from({ length: 21 }, (_, i) => `T${String.fromCharCode(65 + (i % 26))}`).join(','),
+      instruments: Array.from(
+        { length: 21 },
+        (_, i) => `T${String.fromCharCode(65 + (i % 26))}`,
+      ).join(','),
       initialCapital: '500',
       commissionPercent: '8',
       slippagePercent: '6',

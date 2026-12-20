@@ -22,8 +22,7 @@ export function sanitizeDecimalInput(value: string, maxDecimals?: number): strin
 
   const integerPart = cleaned.slice(0, commaIndex);
   const rawFraction = cleaned.slice(commaIndex + 1).replace(/,/g, '');
-  const fractionPart =
-    maxDecimals !== undefined ? rawFraction.slice(0, maxDecimals) : rawFraction;
+  const fractionPart = maxDecimals !== undefined ? rawFraction.slice(0, maxDecimals) : rawFraction;
 
   return `${integerPart},${fractionPart}`;
 }
