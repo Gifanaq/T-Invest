@@ -1,0 +1,42 @@
+[
+  {
+    "id": "moex-v12",
+    "name": "moex-v12",
+    "loadedAt": "2026-10-14T09:12:00Z",
+    "periodFrom": "2020-01-03",
+    "periodTo": "2024-12-30",
+    "instrumentsCount": 5,
+    "candlesCount": 6270,
+    "isActive": true
+  },
+  {
+    "id": "moex-v11",
+    "name": "moex-v11",
+    "loadedAt": "2026-10-08T17:40:00Z",
+    "periodFrom": "2020-01-03",
+    "periodTo": "2024-12-30",
+    "instrumentsCount": 4,
+    "candlesCount": 5016,
+    "isActive": false
+  },
+  {
+    "id": "moex-v10",
+    "name": "moex-v10",
+    "loadedAt": "2026-10-02T11:05:00Z",
+    "periodFrom": "2022-01-03",
+    "periodTo": "2023-12-29",
+    "instrumentsCount": 3,
+    "candlesCount": 1506,
+    "isActive": false
+  },
+  {
+    "id": "moex-v9",
+    "name": "moex-v9",
+    "loadedAt": "2026-09-28T15:31:00Z",
+    "periodFrom": "2020-01-03",
+    "periodTo": "2021-12-30",
+    "instrumentsCount": 2,
+    "candlesCount": 1008,
+    "isActive": false
+  }
+]
