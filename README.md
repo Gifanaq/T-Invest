@@ -1,36 +1,60 @@
 # T-Invest
 
-T-Invest — событийная платформа для проверки учебных стратегий, где решение
-получается с учетом доступных на момент принятия решения данных, а исполнение
-учитывает задержку, комиссии и ограниченную ликвидность.
+T-Invest — событийная платформа для проверки учебных торговых стратегий с
+point-in-time данными, задержкой исполнения, комиссиями и ограниченной
+ликвидностью.
 
 ## Структура репозитория
 
-- `backend/` — Python backend, миграции Alembic и локальная конфигурация.
-- `frontend/` — frontend-приложение.
-- `backend/docker-compose.yml` — локальный контейнер PostgreSQL.
+- `backend/` — асинхронный Python backend, clean-architecture слои и миграции
+  Alembic;
+- `frontend/` — frontend-приложение;
+- `Makefile` — основные команды проекта;
+- `backend/docker-compose.yml` — локальный PostgreSQL.
 
-## Backend
-
-Требования:
+## Требования
 
 - Python 3.13;
 - Poetry;
-- Docker с Docker Compose.
+- Docker и Docker Compose;
+- Node.js и npm для frontend.
 
-Из корня репозитория установите зависимости backend:
+## Быстрый старт backend
+
+Из корня репозитория:
 
 ```sh
 cd backend
 poetry install
 cp .env.example .env
+docker compose up -d postgres
+poetry run alembic upgrade head
 ```
 
-Файл `backend/.env` используется и приложением (`pydantic_settings`), и Docker
-Compose при запуске из `backend/`. Если `.env` уже существует и содержит другие
-значения, проверьте его параметры перед запуском:
+Из `backend/` backend можно запустить через uvicorn:
+
+```sh
+poetry run uvicorn src.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+Из корня репозитория тот же запуск доступен через Makefile:
+
+```sh
+make backend-run
+```
+
+API документация по умолчанию доступна на
+`http://localhost:8000/docs`.
+
+## Конфигурация
+
+Основные переменные backend находятся в `backend/.env`:
 
 ```dotenv
+APP_NAME="T-Invest Backtester"
+APP_VERSION="0.1.0"
+DEBUG=True
+
 POSTGRES_HOST=localhost
 POSTGRES_PORT=5432
 POSTGRES_USER=postgres
@@ -38,26 +62,45 @@ POSTGRES_PASSWORD=postgres
 POSTGRES_DB=tinvest_backtester
 
 DATA_DIR=data
+
+ACCESS_SECRET="replace-with-a-random-secret"
+REFRESH_SECRET="replace-with-another-random-secret"
+ACCESS_TTL_MINUTES=15
+REFRESH_TTL_DAYS=30
+COOKIE_SECURE=False
+CORS_ORIGINS=["http://localhost:5173"]
 ```
 
-Для Compose важно согласовать `POSTGRES_*` в `backend/.env` с параметрами
-PostgreSQL. Backend запускается локально и подключается к контейнеру через
-`localhost`, поэтому из backend-приложения `POSTGRES_HOST` должен оставаться
-`localhost`.
+`POSTGRES_PORT` должен совпадать с опубликованным Docker Compose портом.
+Compose читает переменные из `backend/.env`, поэтому локальный backend и
+Compose должны использовать одинаковые PostgreSQL credentials.
 
-## Локальная база данных
+Для генерации независимых JWT-секретов:
 
-Из `backend/` запустите PostgreSQL:
+```sh
+poetry run python -c "import secrets; print(secrets.token_urlsafe(48))"
+poetry run python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+Команды нужно выполнить отдельно. Не коммитьте реальные секреты в git.
+
+Для production обязательно используйте отдельные случайные access/refresh
+секреты и установите `COOKIE_SECURE=True` для HTTPS.
+
+## PostgreSQL и миграции
+
+Из `backend/`:
 
 ```sh
 docker compose up -d postgres
 docker compose ps
+poetry run alembic upgrade head
 ```
 
-После успешного запуска примените миграции:
+Создать новую миграцию после изменения SQLAlchemy-моделей:
 
 ```sh
-poetry run alembic upgrade head
+poetry run alembic revision --autogenerate -m "describe schema change"
 ```
 
 Остановить PostgreSQL:
@@ -66,18 +109,28 @@ poetry run alembic upgrade head
 docker compose down
 ```
 
-Остановить PostgreSQL и удалить named volume:
+Для удаления локального PostgreSQL volume:
 
 ```sh
 docker compose down -v
 ```
 
-Команды выше предполагают запуск из `backend/`, где находятся Compose-файл и
-`backend/.env`.
+## JWT-аутентификация
+
+Backend содержит auth-сценарии и ручки:
+
+- `POST /auth/register`;
+- `POST /auth/login`;
+- `POST /auth/refresh`;
+- `POST /auth/logout`;
+- `GET /auth/me`.
+
+Refresh-токен передается HttpOnly cookie. Access-токен передается в
+`Authorization: Bearer ...`.
 
 ## Загрузка датасета MOEX ISS
 
-CLI должен запускаться как Python-модуль из `backend/`:
+Из `backend/`:
 
 ```sh
 poetry run python -m scripts.fetch_dataset \
@@ -90,22 +143,14 @@ poetry run python -m scripts.fetch_dataset \
   --include-index
 ```
 
-Для отображения справки:
+Справка по параметрам:
 
 ```sh
 poetry run python -m scripts.fetch_dataset --help
 ```
 
-Скрипт создает CSV-файлы в каталоге конфигурации `DATA_DIR` относительно
-рабочего каталога backend и регистрирует успешную выгрузку в PostgreSQL.
-
-## Backend приложения
-
-Из `backend/` backend можно запустить через существующий module entrypoint:
-
-```sh
-poetry run python -m src.main
-```
+Скрипт создает CSV-файлы в `DATA_DIR` относительно рабочего каталога backend
+и регистрирует успешную выгрузку в PostgreSQL.
 
 ## Проверки backend
 
@@ -115,4 +160,13 @@ poetry run python -m src.main
 poetry run ruff check .
 poetry run ruff format --check .
 poetry run mypy src
+```
+
+Через Makefile из корня репозитория:
+
+```sh
+make backend-lint
+make backend-fmt
+make backend-mypy
+make backend-run
 ```

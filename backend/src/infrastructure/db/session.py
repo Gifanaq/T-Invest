@@ -33,5 +33,5 @@ def get_session_factory() -> async_sessionmaker[AsyncSession]:
 
 async def get_db_session() -> AsyncGenerator[AsyncSession]:
     session_factory = get_session_factory()
-    async with session_factory() as session:
+    async with session_factory() as session, session.begin():
         yield session

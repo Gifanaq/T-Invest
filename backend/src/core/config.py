@@ -1,6 +1,8 @@
 from functools import lru_cache
 from pathlib import Path
+from typing import Annotated
 
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
 
@@ -23,6 +25,13 @@ class Settings(BaseSettings):
     postgres_db: str
 
     data_dir: Path
+
+    access_secret: SecretStr = Field(min_length=32)
+    refresh_secret: SecretStr = Field(min_length=32)
+    access_ttl_minutes: Annotated[int, Field(gt=0)] = 15
+    refresh_ttl_days: Annotated[int, Field(gt=0)] = 30
+    cookie_secure: bool = False
+    cors_origins: list[str]
 
     @property
     def database_url(self) -> URL:
