@@ -1,0 +1,78 @@
+[
+  {
+    "id": "R-0042",
+    "title": "MA Crossover 20/50",
+    "period": "2021-01-04 — 2023-12-29",
+    "dataVersion": "moex-v12",
+    "seed": 42,
+    "status": "running",
+    "progressLabel": "Симуляция торговли",
+    "progressPercent": 55,
+    "simulationTimestamp": "19.08.2022, 18:50 МСК",
+    "stages": [
+      {
+        "id": "validate",
+        "label": "Проверка параметров",
+        "status": "done",
+        "detail": "готово"
+      },
+      {
+        "id": "load",
+        "label": "Загрузка данных",
+        "status": "done",
+        "detail": "готово"
+      },
+      {
+        "id": "simulate",
+        "label": "Симуляция торговли",
+        "status": "active",
+        "detail": "день 412 из 752"
+      },
+      {
+        "id": "metrics",
+        "label": "Расчёт метрик",
+        "status": "pending"
+      },
+      {
+        "id": "passport",
+        "label": "Паспорт запуска",
+        "status": "pending"
+      }
+    ],
+    "logs": [
+      {
+        "id": "l-1",
+        "timestamp": "14:02:01",
+        "message": "Параметры проверены",
+        "level": "info"
+      },
+      {
+        "id": "l-2",
+        "timestamp": "14:02:02",
+        "message": "Данные moex-v12 загружены, 3 инструмента",
+        "level": "info"
+      },
+      {
+        "id": "l-3",
+        "timestamp": "14:02:05",
+        "message": "14.06.2022 Покупка SBER: исполнено 80 из 120 по 128,4500",
+        "level": "info"
+      },
+      {
+        "id": "l-4",
+        "timestamp": "14:02:05",
+        "message": "14.06.2022 Остаток заявки отменён в конце дня",
+        "level": "warn"
+      },
+      {
+        "id": "l-5",
+        "timestamp": "14:02:07",
+        "message": "Идёт симуляция: 19.08.2022...",
+        "level": "info"
+      }
+    ],
+    "isSimulated": false,
+    "instruments": ["SBER", "GAZP", "LKOH"],
+    "totalDays": 752
+  }
+]

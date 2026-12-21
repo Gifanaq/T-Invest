@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { RadioCardGroup } from '@/components/ui/RadioCardGroup';
 import { TextField } from '@/components/ui/TextField';
 import type { DataLoadParams } from '@/types';
-import { cn } from '@/utils';
+import { cn, sanitizeTickersInput } from '@/utils';
 
 import styles from './DataLoadForm.module.css';
 import {
@@ -82,7 +82,7 @@ export function DataLoadForm({
         autoComplete="off"
         spellCheck={false}
         value={values.instruments}
-        onChange={(event) => update('instruments', event.target.value)}
+        onChange={(event) => update('instruments', sanitizeTickersInput(event.target.value))}
         error={errors.instruments}
         disabled={disabled}
       />

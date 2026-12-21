@@ -47,4 +47,20 @@ describe('DateInput', () => {
 
     expect(showPickerMock).toHaveBeenCalledTimes(1);
   });
+
+  it('falls back to focus when showPicker throws SecurityError in an iframe', async () => {
+    const user = userEvent.setup();
+    render(<DateInput label="С" value="" onChange={vi.fn()} />);
+
+    const input = screen.getByLabelText('С') as HTMLInputElement;
+    input.showPicker = vi.fn(() => {
+      throw new DOMException(
+        "Failed to execute 'showPicker' on 'HTMLInputElement': showPicker() called from cross-origin iframe.",
+        'SecurityError',
+      );
+    });
+
+    await expect(user.click(input)).resolves.toBeUndefined();
+    expect(input).toHaveFocus();
+  });
 });

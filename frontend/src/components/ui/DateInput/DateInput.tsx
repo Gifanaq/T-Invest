@@ -39,8 +39,11 @@ export function DateInput({
   const describedBy = [error && errorId, hint && hintId].filter(Boolean).join(' ') || undefined;
 
   const handleOpenPicker = () => {
-    if (!disabled) {
+    if (disabled) return;
+    try {
       inputRef.current?.showPicker?.();
+    } catch {
+      inputRef.current?.focus();
     }
   };
 
