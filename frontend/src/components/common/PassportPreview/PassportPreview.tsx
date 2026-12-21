@@ -32,7 +32,9 @@ export function PassportPreview({
         {fields.map((field) => (
           <div key={field.label} className={styles.row}>
             <dt className={styles.label}>{field.label}</dt>
-            <dd className={styles.value}>{field.value}</dd>
+            <dd key={field.value} className={styles.value}>
+              {field.value}
+            </dd>
           </div>
         ))}
       </dl>
