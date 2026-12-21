@@ -9,8 +9,9 @@ describe('input sanitizers', () => {
     expect(sanitizeIntegerInput('-12e+3,4.5abc')).toBe('12345');
   });
 
-  it('keeps only digits and a single comma for decimals', () => {
-    expect(sanitizeDecimalInput('1000a.50,25,99')).toBe('100050,2599');
-    expect(sanitizeDecimalInput('1000,259', 2)).toBe('1000,25');
+  it('converts dots to commas and keeps only digits and a single comma for decimals', () => {
+    expect(sanitizeDecimalInput('0.05')).toBe('0,05');
+    expect(sanitizeDecimalInput('1000a.50,25,99')).toBe('1000,502599');
+    expect(sanitizeDecimalInput('1000.259', 2)).toBe('1000,25');
   });
 });

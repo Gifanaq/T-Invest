@@ -15,6 +15,10 @@ interface PassportPreviewProps {
   className?: string;
 }
 
+function keepParenthesizedParamsTogether(value: string): string {
+  return value.replace(/\(([^)]+)\)/g, (_, inner: string) => `(${inner.replace(/ /g, '\u00A0')})`);
+}
+
 export function PassportPreview({
   fields,
   seed,
@@ -33,7 +37,7 @@ export function PassportPreview({
           <div key={field.label} className={styles.row}>
             <dt className={styles.label}>{field.label}</dt>
             <dd key={field.value} className={styles.value}>
-              {field.value}
+              {keepParenthesizedParamsTogether(field.value)}
             </dd>
           </div>
         ))}

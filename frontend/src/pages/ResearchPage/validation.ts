@@ -317,12 +317,19 @@ export function validateResearchForm(
     }
 
     const duration = parseStrictInteger(values.stressDurationDays);
+    const remainingTradingDays =
+      !errors.stressStartDate && !errors.dateTo
+        ? estimateTradingDays(values.stressStartDate, values.dateTo)
+        : null;
+
     if (
       !Number.isInteger(duration) ||
       duration < RESEARCH_LIMITS.stressDurationDays.min ||
       duration > RESEARCH_LIMITS.stressDurationDays.max
     ) {
       errors.stressDurationDays = `Целое от 1 до ${RESEARCH_LIMITS.stressDurationDays.max}`;
+    } else if (remainingTradingDays !== null && duration > remainingTradingDays) {
+      errors.stressDurationDays = `Не больше остатка периода (~${remainingTradingDays} торг. дн.)`;
     } else if (periodTradingDays !== null && duration > periodTradingDays) {
       errors.stressDurationDays = `Не больше длины периода (~${periodTradingDays} торг. дн.)`;
     }

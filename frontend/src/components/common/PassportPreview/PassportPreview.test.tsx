@@ -27,4 +27,19 @@ describe('PassportPreview', () => {
     expect(onSeedChange).toHaveBeenCalledWith('427');
     expect(screen.getByRole('button', { name: /Запустить/ })).toBeInTheDocument();
   });
+
+  it('keeps parenthesized Mean Reversion parameters together', () => {
+    render(
+      <form>
+        <PassportPreview
+          fields={[{ label: 'Стратегия', value: 'Mean Reversion (20д, 2,0σ)' }]}
+          seed="42"
+          onSeedChange={vi.fn()}
+        />
+      </form>,
+    );
+
+    const value = screen.getByText('Mean Reversion (20д, 2,0σ)');
+    expect(value.textContent).toBe('Mean Reversion (20д,\u00A02,0σ)');
+  });
 });

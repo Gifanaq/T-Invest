@@ -96,7 +96,7 @@ describe('research validation', () => {
     };
     const errors = validateResearchForm(shortPeriod, mockDataVersions);
     expect(errors.longMa).toMatch(/Не больше длины периода/);
-    expect(errors.stressDurationDays).toMatch(/Не больше длины периода/);
+    expect(errors.stressDurationDays).toMatch(/Не больше остатка периода/);
 
     const shortMean = {
       ...shortPeriod,
@@ -107,6 +107,22 @@ describe('research validation', () => {
     const mrErrors = validateResearchForm(shortMean, mockDataVersions);
     expect(mrErrors.meanWindow).toMatch(/Не больше длины периода/);
     expect(mrErrors.deviationThreshold).toBe('От 0,1 до 10 σ');
+  });
+
+  it('rejects a stress scenario that extends past the end of the research period', () => {
+    const tailStress = {
+      ...createDefaultResearchValues('moex-v12'),
+      dateFrom: '2021-01-04',
+      dateTo: '2023-12-29',
+      stressStartDate: '2023-12-29',
+      stressDurationDays: '10',
+    };
+    expect(validateResearchForm(tailStress, mockDataVersions).stressDurationDays).toMatch(
+      /Не больше остатка периода/,
+    );
+
+    const fittingStress = { ...tailStress, stressDurationDays: '1' };
+    expect(validateResearchForm(fittingStress, mockDataVersions)).toEqual({});
   });
 
   it('updates passport preview fields dynamically', () => {

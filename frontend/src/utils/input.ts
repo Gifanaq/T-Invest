@@ -16,7 +16,7 @@ export function sanitizeIntegerInput(value: string): string {
  * Разрешает только цифры и одну запятую в качестве десятичного разделителя.
  */
 export function sanitizeDecimalInput(value: string, maxDecimals?: number): string {
-  const cleaned = value.replace(/[^\d,]/g, '');
+  const cleaned = value.replace(/\./g, ',').replace(/[^\d,]/g, '');
   const commaIndex = cleaned.indexOf(',');
   if (commaIndex === -1) return cleaned;
 

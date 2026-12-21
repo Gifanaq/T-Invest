@@ -35,16 +35,18 @@
 }
 
 .label {
+  flex: 0 0 auto;
   color: var(--color-text-muted);
 }
 
 .value {
-  margin: -4px -6px;
+  margin: -4px -6px -4px auto;
+  max-width: calc(100% + 12px);
   padding: 4px 6px;
   background: var(--color-surface);
   color: var(--color-text-bright);
   text-align: right;
-  word-break: break-word;
+  overflow-wrap: break-word;
   font-kerning: none;
   font-variant-ligatures: none;
 }
