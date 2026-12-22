@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { generatePath, Link } from 'react-router';
 
 import { RunHistory, type RunHistoryItem } from '@/components/common/RunHistory';
@@ -8,6 +8,7 @@ import { ROUTES } from '@/config/routes';
 import { listRuns } from '@/services/api';
 import { useDatasetStore } from '@/stores';
 import type { RunSummaryResponse, StrategyId } from '@/types';
+import { formatLoadedAt, formatLoadedDate } from '@/utils';
 
 import styles from './HomePage.module.css';
 
@@ -108,23 +109,54 @@ export function HomePage() {
       <div className={styles.cardsGrid}>
         <InfoCard
           label="Активная версия данных"
-          value={dataset?.version ?? (datasetLoading ? 'Загрузка...' : 'Нет данных')}
+          value={dataset?.name ?? (datasetLoading ? 'Загрузка...' : 'Нет данных')}
           description={
-            dataset
-              ? `загружена ${formatLaunchedAt(dataset.fetched_at)} · ${dataset.period_start.slice(0, 4)}–${dataset.period_end.slice(0, 4)}`
-              : (datasetError ?? 'Выберите готовую версию данных')
+            dataset ? (
+              <>
+                <span className={styles.cardLine}>
+                  загружена{' '}
+                  <time
+                    dateTime={dataset.fetched_at}
+                    title={`${formatLoadedAt(dataset.fetched_at)} МСК`}
+                  >
+                    {formatLoadedDate(dataset.fetched_at)}
+                  </time>
+                </span>
+                <span className={styles.cardLine}>
+                  период {dataset.period_start.slice(0, 4)}–{dataset.period_end.slice(0, 4)}
+                </span>
+              </>
+            ) : (
+              (datasetError ?? 'Выберите готовую версию данных')
+            )
           }
         />
         <InfoCard
           label="Эталонные стратегии"
-          value="3 шт."
-          description="Buy & Hold · MA Crossover · Mean Reversion"
+          value={`${Object.keys(STRATEGIES).length} шт.`}
+          description={
+            <ul className={styles.strategyList}>
+              {Object.values(STRATEGIES).map((strategy, index) => (
+                <Fragment key={strategy}>
+                  {index > 0 && ' '}
+                  <li>
+                    {index > 0 && <span aria-hidden="true">·&nbsp;</span>}
+                    {strategy.split(' ').join('\u00a0')}
+                  </li>
+                </Fragment>
+              ))}
+            </ul>
+          }
           accent
         />
         <InfoCard
           label="Торговый календарь"
           value="2020–2024"
-          description="время сессий — московское"
+          description={
+            <>
+              <span className={styles.cardLine}>время сессий — МСК</span>
+            </>
+          }
         />
       </div>
       {datasetStatus === 'error' && (

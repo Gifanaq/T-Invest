@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { MonthCalendar } from '@/components/common/MonthCalendar';
+import { TRADING_SESSIONS } from '@/config/calendar';
 import type { DayType } from '@/types';
 
 import styles from './CalendarPage.module.css';
@@ -19,13 +20,6 @@ const HOLIDAYS_BY_YEAR: Partial<Record<number, Partial<Record<number, number[]>>
     12: [31],
   },
 };
-
-const SESSIONS = [
-  { name: 'Аукцион открытия', hours: '09:50–10:00' },
-  { name: 'Основная сессия', hours: '10:00–18:40' },
-  { name: 'Аукцион закрытия', hours: '18:40–18:50' },
-  { name: 'Вечерняя сессия', hours: '19:05–23:50' },
-];
 
 function getHolidayDayTypes(year: number, month: number): Partial<Record<number, DayType>> {
   const dayTypes: Partial<Record<number, DayType>> = {};
@@ -118,7 +112,7 @@ export function CalendarPage() {
             Сессии дня
           </h2>
           <dl className={styles.sessionList}>
-            {SESSIONS.map((session) => (
+            {Object.values(TRADING_SESSIONS).map((session) => (
               <div key={session.name} className={styles.session}>
                 <dt>{session.name}</dt>
                 <dd>{session.hours}</dd>

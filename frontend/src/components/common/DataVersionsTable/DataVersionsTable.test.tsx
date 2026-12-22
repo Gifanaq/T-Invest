@@ -32,10 +32,27 @@ describe('DataVersionsTable', () => {
   it('shows formatted version data and marks the active one', () => {
     render(<DataVersionsTable versions={versions} onSelect={vi.fn()} />);
 
-    expect(screen.getByText('14.10.2026 12:12')).toBeInTheDocument();
-    expect(screen.getByText('6 270')).toBeInTheDocument();
+    expect(screen.getByText('14.10.2026')).toHaveAttribute('title', '14.10.2026 12:12 МСК');
+    expect(screen.queryByText('14.10.2026 12:12')).not.toBeInTheDocument();
+    expect(screen.getByText('6270')).toBeInTheDocument();
     expect(screen.getAllByText('2020–2024')).toHaveLength(2);
     expect(screen.getAllByText('активная')).toHaveLength(1);
+    expect(
+      screen.queryByRole('button', { name: 'Выбрать версию moex-v12' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('inserts wrapping opportunities between tickers in a generated dataset name', () => {
+    render(
+      <DataVersionsTable
+        versions={versions.slice(0, 1).map((version) => ({
+          ...version,
+          name: 'MOEX ISS SBER,GAZP,LKOH,IMOEX',
+        }))}
+        onSelect={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('MOEX ISS SBER, GAZP, LKOH, IMOEX')).toBeInTheDocument();
   });
 
   it('calls onSelect with the version id', async () => {

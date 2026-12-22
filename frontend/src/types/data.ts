@@ -7,6 +7,14 @@ export interface DataLoadParams {
   dateTo: string;
 }
 
+export interface DatasetInstrument {
+  id: string;
+  ticker: string;
+  name: string;
+  isTradable: boolean;
+  type: 'share' | 'index';
+}
+
 export interface DataVersion {
   id: string;
   name: string;
@@ -18,4 +26,5 @@ export interface DataVersion {
   isActive: boolean;
   status?: 'downloading' | 'ready' | 'failed';
   error?: string | null;
+  instruments?: readonly DatasetInstrument[];
 }

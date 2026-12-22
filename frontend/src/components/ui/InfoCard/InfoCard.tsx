@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import { cn } from '@/utils';
 
 import styles from './InfoCard.module.css';
@@ -5,7 +7,7 @@ import styles from './InfoCard.module.css';
 interface InfoCardProps {
   label: string;
   value: string;
-  description?: string;
+  description?: ReactNode;
   accent?: boolean;
   className?: string;
 }

@@ -3,7 +3,7 @@ export type { DayType } from './calendar';
 
 export type { Result, Trade, TradeFilterValues, TradeSelection } from './results';
 
-export type { DataLoadParams, DataSource, DataVersion } from './data';
+export type { DataLoadParams, DataSource, DataVersion, DatasetInstrument } from './data';
 
 export type {
   PassportField,

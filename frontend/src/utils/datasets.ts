@@ -12,5 +12,12 @@ export function toDataVersion(dataset: DatasetResponse, selectedId: string | nul
     isActive: dataset.id === selectedId,
     status: dataset.status,
     error: dataset.error_message,
+    instruments: dataset.securities.map((security) => ({
+      id: security.id,
+      ticker: security.ticker,
+      name: security.shortname,
+      isTradable: security.is_tradable,
+      type: security.instrument_type,
+    })),
   };
 }

@@ -1,10 +1,12 @@
-import { useId } from 'react';
+import { Fragment, useId, useState } from 'react';
 
+import { DatasetInstruments } from '@/components/common/DatasetInstruments';
+import { PixelIcon } from '@/components/ui/PixelIcon';
 import type { DataVersion } from '@/types';
-import { cn } from '@/utils';
+import { cn, formatLoadedAt, formatLoadedDate } from '@/utils';
 
 import styles from './DataVersionsTable.module.css';
-import { formatLoadedAt, formatNumber, formatPeriod } from './format';
+import { formatNumber, formatPeriod } from './format';
 
 interface DataVersionsTableProps {
   versions: readonly DataVersion[];
@@ -15,6 +17,7 @@ interface DataVersionsTableProps {
 
 export function DataVersionsTable({ versions, onSelect, className }: DataVersionsTableProps) {
   const headingId = useId();
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   return (
     <section className={cn(styles.panel, className)} aria-labelledby={headingId}>
@@ -32,7 +35,7 @@ export function DataVersionsTable({ versions, onSelect, className }: DataVersion
                 <th scope="col">Версия</th>
                 <th scope="col">Загружена</th>
                 <th scope="col">Период</th>
-                <th scope="col" className={styles.numeric}>
+                <th scope="col" className={styles.instrumentColumn}>
                   Инстр.
                 </th>
                 <th scope="col" className={styles.numeric}>
@@ -42,41 +45,81 @@ export function DataVersionsTable({ versions, onSelect, className }: DataVersion
               </tr>
             </thead>
             <tbody>
-              {versions.map((version) => (
-                <tr key={version.id}>
-                  <th scope="row">
-                    <div className={styles.versionCell}>
-                      <span>{version.name}</span>
-                      {version.isActive && <span className={styles.badge}>активная</span>}
-                      {version.status === 'downloading' && (
-                        <span className={styles.muted}>Загружается</span>
-                      )}
-                      {version.status === 'failed' && (
-                        <span className={styles.muted} title={version.error ?? undefined}>
-                          Ошибка загрузки
-                        </span>
-                      )}
-                    </div>
-                  </th>
-                  <td className={cn(styles.muted, styles.wrap)}>
-                    {formatLoadedAt(version.loadedAt)}
-                  </td>
-                  <td>{formatPeriod(version.periodFrom, version.periodTo)}</td>
-                  <td className={styles.numeric}>{version.instrumentsCount}</td>
-                  <td className={styles.numeric}>{formatNumber(version.candlesCount)}</td>
-                  <td className={styles.actionCell}>
-                    <button
-                      type="button"
-                      className={styles.select}
-                      disabled={version.status !== undefined && version.status !== 'ready'}
-                      aria-label={`Выбрать версию ${version.name}`}
-                      onClick={() => onSelect(version.id)}
-                    >
-                      Выбрать <span aria-hidden="true">›</span>
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {versions.map((version) => {
+                const expanded = expandedId === version.id;
+                const detailsId = `${headingId}-${version.id}-instruments`;
+                return (
+                  <Fragment key={version.id}>
+                    <tr>
+                      <th scope="row">
+                        <div className={styles.versionCell}>
+                          <span>{version.name.replace(/,\s*/g, ', ')}</span>
+                          {version.status === 'downloading' && (
+                            <span className={styles.muted}>Загружается</span>
+                          )}
+                          {version.status === 'failed' && (
+                            <span className={styles.muted} title={version.error ?? undefined}>
+                              Ошибка загрузки
+                            </span>
+                          )}
+                        </div>
+                      </th>
+                      <td className={cn(styles.muted, styles.wrap)}>
+                        <time
+                          dateTime={version.loadedAt}
+                          title={`${formatLoadedAt(version.loadedAt)} МСК`}
+                        >
+                          {formatLoadedDate(version.loadedAt)}
+                        </time>
+                      </td>
+                      <td>{formatPeriod(version.periodFrom, version.periodTo)}</td>
+                      <td className={styles.instrumentColumn}>
+                        {version.instruments ? (
+                          <button
+                            type="button"
+                            className={styles.instrumentsToggle}
+                            aria-label={`Инструменты версии ${version.name}: ${version.instrumentsCount}`}
+                            aria-expanded={expanded}
+                            aria-controls={expanded ? detailsId : undefined}
+                            onClick={() => setExpandedId(expanded ? null : version.id)}
+                          >
+                            {version.instrumentsCount}
+                            <PixelIcon name="chevronDown" />
+                          </button>
+                        ) : (
+                          version.instrumentsCount
+                        )}
+                      </td>
+                      <td className={styles.numeric}>{formatNumber(version.candlesCount)}</td>
+                      <td className={styles.actionCell}>
+                        {version.isActive ? (
+                          <span className={styles.badge}>активная</span>
+                        ) : (
+                          <button
+                            type="button"
+                            className={styles.select}
+                            disabled={version.status !== undefined && version.status !== 'ready'}
+                            aria-label={`Выбрать версию ${version.name}`}
+                            onClick={() => onSelect(version.id)}
+                          >
+                            Выбрать <span aria-hidden="true">›</span>
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                    {expanded && version.instruments && (
+                      <tr className={styles.detailsRow}>
+                        <td colSpan={6} id={detailsId} className={styles.detailsCell}>
+                          <DatasetInstruments
+                            instruments={version.instruments}
+                            versionName={version.name}
+                          />
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
             </tbody>
           </table>
         </div>

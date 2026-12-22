@@ -1,14 +1,4 @@
-import { formatLoadedAt, formatNumber, formatPeriod } from './format';
-
-describe('formatLoadedAt', () => {
-  it('formats the date in Moscow time', () => {
-    expect(formatLoadedAt('2026-10-14T09:12:00Z')).toBe('14.10.2026 12:12');
-  });
-
-  it('returns a dash for an invalid date', () => {
-    expect(formatLoadedAt('not-a-date')).toBe('—');
-  });
-});
+import { formatNumber, formatPeriod } from './format';
 
 describe('formatPeriod', () => {
   it('shows a year range', () => {
@@ -21,7 +11,8 @@ describe('formatPeriod', () => {
 });
 
 describe('formatNumber', () => {
-  it('groups thousands', () => {
-    expect(formatNumber(6270)).toMatch(/^6\s270$/);
+  it('keeps candle counts together without thousands separators', () => {
+    expect(formatNumber(6270)).toBe('6270');
+    expect(formatNumber(1234567)).toBe('1234567');
   });
 });

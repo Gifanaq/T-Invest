@@ -19,7 +19,7 @@ describe('HomePage', () => {
     useDatasetStore.getState().reset();
     useDatasetStore.setState({
       status: 'ready',
-      datasets: [makeDataset()],
+      datasets: [makeDataset({ name: 'moex-v1' })],
       selectedId: 'dataset-12',
     });
     vi.resetAllMocks();
@@ -33,7 +33,16 @@ describe('HomePage', () => {
         <HomePage />
       </MemoryRouter>,
     );
-    expect(screen.getAllByText('moex-v12').length).toBeGreaterThan(0);
+    expect(screen.getByText('moex-v1')).toBeInTheDocument();
+    expect(screen.getByText('14.10.2026')).toHaveAttribute('title', '14.10.2026 12:12 МСК');
+    expect(
+      screen.getByText((_, element) => element?.textContent === 'период 2020–2024'),
+    ).toBeInTheDocument();
+    expect(
+      screen
+        .getAllByRole('listitem')
+        .map((item) => item.textContent?.replace(/\u00a0/g, ' ').trim()),
+    ).toEqual(['Buy & Hold', '· MA Crossover', '· Mean Reversion']);
     const link = await screen.findByRole('link', { name: `Открыть ${run.id}` });
     expect(link).toHaveAttribute('href', `/results/${run.id}`);
     expect(screen.getByText('04.01.2021 — 29.12.2023')).toBeInTheDocument();

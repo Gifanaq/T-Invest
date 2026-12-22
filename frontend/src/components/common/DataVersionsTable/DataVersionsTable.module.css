@@ -85,7 +85,17 @@
   gap: var(--space-1);
 }
 
+.versionCell > span:first-child {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+.table .instrumentColumn {
+  text-align: center;
+}
+
 .badge {
+  display: inline-block;
   padding: 0 var(--space-1-5);
   background: var(--color-primary);
   color: var(--color-on-primary);
@@ -116,6 +126,44 @@
 .select:focus-visible {
   outline: 3px solid var(--color-primary);
   outline-offset: 2px;
+}
+
+.instrumentsToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  min-height: var(--space-6);
+  padding: 0 var(--space-1);
+  border: 0;
+  background: transparent;
+  color: var(--color-text-bright);
+  cursor: pointer;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.instrumentsToggle:hover,
+.instrumentsToggle[aria-expanded='true'] {
+  color: var(--color-primary);
+}
+
+.instrumentsToggle svg {
+  width: 10px;
+  height: 10px;
+}
+
+.instrumentsToggle[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.table tbody .detailsRow {
+  background-image: none;
+}
+
+.table .detailsCell {
+  padding: 0 var(--space-3) var(--space-3);
+  white-space: normal;
 }
 
 .empty {
