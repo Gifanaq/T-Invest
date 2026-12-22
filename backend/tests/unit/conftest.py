@@ -18,6 +18,7 @@ def make_candle() -> Callable[..., Candle]:
         ticker: str,
         end: datetime,
         close: Decimal | str = Decimal("10"),
+        volume: Decimal | str | None = Decimal("100"),
     ) -> Candle:
         close_price = Decimal(close)
         return Candle(
@@ -28,8 +29,8 @@ def make_candle() -> Callable[..., Candle]:
             high=close_price,
             low=close_price,
             close=close_price,
-            volume=Decimal("100"),
-            value=close_price * Decimal("100"),
+            volume=None if volume is None else Decimal(volume),
+            value=close_price * (Decimal("0") if volume is None else Decimal(volume)),
         )
 
     return factory
