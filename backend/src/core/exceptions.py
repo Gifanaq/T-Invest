@@ -12,6 +12,12 @@ class ErrorMessage(StrEnum):
     REFRESH_TOKEN_INACTIVE = "Refresh token is no longer active"  # noqa: S105
     BEARER_TOKEN_REQUIRED = "Bearer token is required"  # noqa: S105
     REFRESH_TOKEN_REQUIRED = "Refresh token is required"  # noqa: S105
+    DATASET_NOT_FOUND = "Dataset not found"
+    DATASET_NOT_READY = "Dataset is not ready"
+    RUN_NOT_FOUND = "Run not found"
+    TICKER_NOT_IN_DATASET = "Ticker is not in dataset"
+    TICKER_NOT_TRADABLE = "Ticker is not tradable"
+    INTERNAL_SIMULATION_ERROR = "Internal simulation error"
     FAST_WINDOW_GE_SLOW_WINDOW = "fast_window must be less than slow_window"
     STRESS_START_AFTER_END = "start_date must be less than or equal to end_date"
     VOLATILITY_MULTIPLIER_TOO_LOW = "volatility_spike multiplier must be greater than 1"
