@@ -18,6 +18,12 @@ class RunModel(TimestampMixin, Base):
     __tablename__ = "runs"
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
     dataset_id: Mapped[UUID] = mapped_column(
         Uuid,
         ForeignKey("datasets.id", ondelete="RESTRICT"),
