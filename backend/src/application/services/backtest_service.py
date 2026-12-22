@@ -49,53 +49,64 @@ class BacktestService:
         self._code_version = code_version
 
     async def create_run(self, user_id: UUID, request: BacktestRunRequest) -> RunModel:
-        dataset = await self._datasets.get_by_id(request.dataset_id)
-        if dataset is None:
-            raise NotFoundError(ErrorMessage.DATASET_NOT_FOUND)
-        if dataset.status is not DatasetStatus.READY:
-            raise ConflictError(ErrorMessage.DATASET_NOT_READY)
+        async with self._session_factory() as session, session.begin():
+            datasets = SQLAlchemyDatasetReadRepository(session)
+            runs = SQLAlchemyRunRepository(session)
+            dataset = await datasets.get_by_id(request.dataset_id)
+            if dataset is None:
+                raise NotFoundError(ErrorMessage.DATASET_NOT_FOUND)
+            if dataset.status is not DatasetStatus.READY:
+                raise ConflictError(ErrorMessage.DATASET_NOT_READY)
 
-        securities_by_ticker = {
-            security.ticker: security for security in dataset.securities
-        }
-        for ticker in request.tickers:
-            security = securities_by_ticker.get(ticker)
-            if security is None:
-                raise InvalidInputError(ErrorMessage.TICKER_NOT_IN_DATASET)
-            if not security.is_tradable:
-                raise InvalidInputError(ErrorMessage.TICKER_NOT_TRADABLE)
+            securities_by_ticker = {
+                security.ticker: security for security in dataset.securities
+            }
+            for ticker in request.tickers:
+                security = securities_by_ticker.get(ticker)
+                if security is None:
+                    raise InvalidInputError(ErrorMessage.TICKER_NOT_IN_DATASET)
+                if not security.is_tradable:
+                    raise InvalidInputError(ErrorMessage.TICKER_NOT_TRADABLE)
 
-        passport = SimulationPassportSchema(
-            dataset_id=dataset.id,
-            dataset_version=dataset.version,
-            tickers=request.tickers,
-            benchmark_ticker=BENCHMARK_TICKER,
-            period_start=request.period_start,
-            period_end=request.period_end,
-            initial_capital=request.initial_capital,
-            seed=request.seed,
-            code_version=self._code_version,
-            strategy=request.strategy,
-            execution_costs=request.execution_costs,
-            stress_scenario=request.stress_scenario,
-        )
-        run = RunModel(
-            user_id=user_id,
-            dataset_id=dataset.id,
-            dataset_version=dataset.version,
-            status=RunStatus.PENDING,
-            progress=0,
-            strategy_name=request.strategy.name,
-            tickers=request.tickers,
-            benchmark_ticker=BENCHMARK_TICKER,
-            period_start=datetime.combine(request.period_start, time.min, tzinfo=UTC),
-            period_end=datetime.combine(request.period_end, time.max, tzinfo=UTC),
-            initial_capital=request.initial_capital,
-            seed=request.seed,
-            code_version=self._code_version,
-            passport_config=passport.model_dump(mode="json"),
-        )
-        return await self._runs.create(run)
+            passport = SimulationPassportSchema(
+                dataset_id=dataset.id,
+                dataset_version=dataset.version,
+                tickers=request.tickers,
+                benchmark_ticker=BENCHMARK_TICKER,
+                period_start=request.period_start,
+                period_end=request.period_end,
+                initial_capital=request.initial_capital,
+                seed=request.seed,
+                code_version=self._code_version,
+                strategy=request.strategy,
+                execution_costs=request.execution_costs,
+                stress_scenario=request.stress_scenario,
+            )
+            run = RunModel(
+                user_id=user_id,
+                dataset_id=dataset.id,
+                dataset_version=dataset.version,
+                status=RunStatus.PENDING,
+                progress=0,
+                strategy_name=request.strategy.name,
+                tickers=request.tickers,
+                benchmark_ticker=BENCHMARK_TICKER,
+                period_start=datetime.combine(
+                    request.period_start,
+                    time.min,
+                    tzinfo=UTC,
+                ),
+                period_end=datetime.combine(
+                    request.period_end,
+                    time.max,
+                    tzinfo=UTC,
+                ),
+                initial_capital=request.initial_capital,
+                seed=request.seed,
+                code_version=self._code_version,
+                passport_config=passport.model_dump(mode="json"),
+            )
+            return await runs.create(run)
 
     async def list_runs(
         self,

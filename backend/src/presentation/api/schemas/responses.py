@@ -1,5 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -16,6 +17,10 @@ from src.domain.entities.enums import (
     RunStatus,
     StrategyName,
 )
+
+
+class HealthResponse(BaseModel):
+    status: Literal["ok"]
 
 
 class SecurityResponse(BaseModel):
