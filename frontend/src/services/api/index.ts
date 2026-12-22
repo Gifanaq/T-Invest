@@ -1,1 +1,2 @@
-export { ApiError, apiRequest } from './client';
+export { ApiError, apiClient, apiRequest } from './client';
+export type { ValidationIssue } from './client';

@@ -21,3 +21,22 @@ export type {
   StrategyId,
   StressScenarioType,
 } from './research.ts';
+
+export type {
+  ApiDecimal,
+  ApiRunStatus,
+  AuthResponse,
+  BacktestRunRequest,
+  CredentialsRequest,
+  DatasetResponse,
+  DecimalInput,
+  EquityPointResponse,
+  ReportDataResponse,
+  RunCreatedResponse,
+  RunDetailResponse,
+  RunSummaryResponse,
+  SecurityResponse,
+  SimulationPassportResponse,
+  TradeResponse,
+  UserResponse,
+} from './api';
