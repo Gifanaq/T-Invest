@@ -1,14 +1,22 @@
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
+from datetime import datetime
 
 from src.domain.entities.trading import Candle
 
 
 class PITDataProvider(ABC):
     @abstractmethod
-    def get_bars(self, ticker: str, limit: int | None = None) -> Sequence[Candle]:
-        """Return closed candles sorted by end and available as of current_time."""
+    def get_bars(
+        self,
+        ticker: str,
+        limit: int | None = None,
+        as_of: datetime | None = None,
+    ) -> Sequence[Candle]:
+        """Return candles closed by the requested point in simulated time."""
 
     @abstractmethod
-    def get_latest_bar(self, ticker: str) -> Candle | None:
-        """Return the latest candle closed as of current_time, if available."""
+    def get_latest_bar(
+        self, ticker: str, as_of: datetime | None = None
+    ) -> Candle | None:
+        """Return the latest candle closed by the requested point in simulated time."""
