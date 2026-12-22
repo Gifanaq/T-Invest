@@ -68,7 +68,7 @@ REFRESH_SECRET="replace-with-another-random-secret"
 ACCESS_TTL_MINUTES=15
 REFRESH_TTL_DAYS=30
 COOKIE_SECURE=False
-CORS_ORIGINS=["http://localhost:5173"]
+CORS_ORIGINS=["http://localhost:3000"]
 ```
 
 `POSTGRES_PORT` должен совпадать с опубликованным Docker Compose портом.
