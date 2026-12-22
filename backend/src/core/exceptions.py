@@ -62,6 +62,15 @@ class ErrorMessage(StrEnum):
     PIT_TIMESTAMP_NOT_TIMEZONE_AWARE = "PIT timestamps must include a timezone"
     PIT_PERIOD_START_AFTER_END = "period_start must not be later than period_end"
     BAR_LIMIT_NEGATIVE = "limit must not be negative"
+    EXECUTION_TICKER_EMPTY = "instrument ticker must not be empty"
+    EXECUTION_LOT_SIZE_INVALID = "lot_size must be greater than or equal to 1"
+    EXECUTION_MIN_STEP_INVALID = "min_step must be greater than zero"
+    EXECUTION_CONSTRAINT_TICKER_MISMATCH = (
+        "instrument constraint key must match its ticker"
+    )
+    EXECUTION_TICKER_NOT_CONFIGURED = "instrument constraints not found: {ticker}"
+    EXECUTION_TIME_NOT_TIMEZONE_AWARE = "execution timestamps must be timezone-aware"
+    EXECUTION_PRICE_NOT_POSITIVE = "execution price must be greater than zero"
 
 
 class AppError(Exception):
@@ -82,6 +91,10 @@ class InvalidMarketDataError(DomainError):
 
 class InvalidOrderError(DomainError):
     error_code: ClassVar[str] = "INVALID_ORDER"
+
+
+class ExecutionError(DomainError):
+    error_code: ClassVar[str] = "EXECUTION_ERROR"
 
 
 class StrategyConfigurationError(DomainError):
