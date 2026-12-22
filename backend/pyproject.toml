@@ -15,6 +15,9 @@ pydantic-settings = "^2.16.4"
 fastapi = "^0.167.0"
 httpx = "^0.29.0"
 tzdata = "^2026.6"
+pyjwt = "^2.10.1"
+passlib = "^1.7.4"
+uvicorn = {extras = ["standard"], version = "^0.34.0"}
 
 [tool.poetry.group.dev.dependencies]
 ruff = "^0.8.0"
@@ -89,6 +92,10 @@ exclude = [
     "^tests/",
     "^conftest\\.py$",
 ]
+
+[[tool.mypy.overrides]]
+module = ["passlib.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 minversion = "8.0"

@@ -31,7 +31,7 @@ backend-install:
 	cd backend && poetry install
 
 backend-run:
-	cd backend && poetry run python -m src.main
+	cd backend && poetry run uvicorn src.main:app --reload --host 0.0.0.0 --port 8000
 
 backend-test:
 	cd backend && poetry run pytest

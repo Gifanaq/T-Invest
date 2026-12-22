@@ -3,6 +3,15 @@ from typing import ClassVar
 
 
 class ErrorMessage(StrEnum):
+    LOGIN_ALREADY_REGISTERED = "Login is already registered"
+    INVALID_LOGIN_OR_PASSWORD = "Invalid login or password"  # noqa: S105
+    INVALID_OR_EXPIRED_TOKEN = "Invalid or expired token"  # noqa: S105
+    INVALID_TOKEN_TYPE = "Invalid token type"  # noqa: S105
+    INVALID_ACCESS_TOKEN = "Invalid access token"  # noqa: S105
+    INVALID_TOKEN_SUBJECT = "Invalid token subject"  # noqa: S105
+    REFRESH_TOKEN_INACTIVE = "Refresh token is no longer active"  # noqa: S105
+    BEARER_TOKEN_REQUIRED = "Bearer token is required"  # noqa: S105
+    REFRESH_TOKEN_REQUIRED = "Refresh token is required"  # noqa: S105
     FAST_WINDOW_GE_SLOW_WINDOW = "fast_window must be less than slow_window"
     STRESS_START_AFTER_END = "start_date must be less than or equal to end_date"
     VOLATILITY_MULTIPLIER_TOO_LOW = "volatility_spike multiplier must be greater than 1"
@@ -97,3 +106,23 @@ class MarketDataFileNotFoundError(MarketDataError):
 
 class PITViolationError(DomainError):
     error_code: ClassVar[str] = "PIT_VIOLATION"
+
+
+class UnauthorizedError(DomainError):
+    error_code: ClassVar[str] = "UNAUTHORIZED"
+
+
+class ForbiddenError(DomainError):
+    error_code: ClassVar[str] = "FORBIDDEN"
+
+
+class NotFoundError(DomainError):
+    error_code: ClassVar[str] = "NOT_FOUND"
+
+
+class ConflictError(DomainError):
+    error_code: ClassVar[str] = "CONFLICT"
+
+
+class InvalidInputError(DomainError):
+    error_code: ClassVar[str] = "INVALID_INPUT"
