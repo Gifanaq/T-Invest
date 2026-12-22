@@ -35,9 +35,6 @@
 .card tr > :nth-child(n + 4):not(:last-child) {
   text-align: right;
 }
-.card td:nth-child(n + 4):not(:last-child) {
-  word-spacing: -0.65em;
-}
 .card td span {
   padding: var(--space-0-75) var(--space-1-5);
   border: 2px solid var(--color-border);

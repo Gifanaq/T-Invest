@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { SubmitEvent } from 'react';
 import { generatePath, useNavigate } from 'react-router';
 
@@ -10,31 +10,57 @@ import { Card } from '@/components/ui/Card';
 import { DateInput } from '@/components/ui/DateInput';
 import { Select } from '@/components/ui/Select';
 import { TextField } from '@/components/ui/TextField';
+import { GroupedNumberField } from '@/components/ui/TextField/GroupedNumberField';
 import { ROUTES } from '@/config/routes';
+import { createRun } from '@/services/api';
+import { ApiError } from '@/services/api/errors';
 import { useDatasetStore } from '@/stores';
-import type { ResearchFormValues, StressScenarioType } from '@/types';
-import {
-  cn,
-  createInitialRunState,
-  getNextRunId,
-  sanitizeDecimalInput,
-  sanitizeIntegerInput,
-  sanitizeTickersInput,
-  saveResearchRun,
-  toDataVersion,
-} from '@/utils';
+import type { ResearchFormErrors, ResearchFormValues, StressScenarioType } from '@/types';
+import { cn, sanitizeDecimalInput, sanitizeTickersInput, toDataVersion } from '@/utils';
 
 import styles from './ResearchPage.module.css';
+import { toRunRequest } from './toRunRequest';
 import {
   RESEARCH_PERIOD_MAX,
   RESEARCH_PERIOD_MIN,
   STRATEGY_OPTIONS,
   STRESS_SCENARIO_OPTIONS,
   buildPassportFields,
-  buildRunConfig,
   createDefaultResearchValues,
   validateResearchForm,
 } from './validation';
+
+function mapIssues(error: ApiError, values: ResearchFormValues): ResearchFormErrors {
+  const fields: Record<string, keyof ResearchFormValues> = {
+    dataset_id: 'dataVersionId',
+    tickers: 'instruments',
+    period_start: 'dateFrom',
+    period_end: 'dateTo',
+    initial_capital: 'initialCapital',
+    seed: 'seed',
+    allocation_pct: 'allocationPercent',
+    fast_window: 'shortMa',
+    slow_window: 'longMa',
+    window: 'meanWindow',
+    z_score_threshold: 'deviationThreshold',
+    commission_pct: 'commissionPercent',
+    slippage_pct: 'slippagePercent',
+    execution_delay_bars: 'executionDelayBars',
+    max_volume_share: 'liquidityLimitPercent',
+    start_date: 'stressStartDate',
+    end_date: 'stressEndDate',
+    multiplier:
+      values.stressType === 'liquidity_drop'
+        ? 'stressLiquidityPercent'
+        : 'stressVolatilityMultiplier',
+  };
+  const errors: ResearchFormErrors = {};
+  for (const issue of error.issues) {
+    const field = issue.loc.map((key) => fields[key]).find(Boolean);
+    if (field) errors[field] = issue.msg;
+  }
+  return errors;
+}
 
 function fitDateRange(values: ResearchFormValues, from: string, to: string) {
   const dateFrom = values.dateFrom < from || values.dateFrom > to ? from : values.dateFrom;
@@ -81,6 +107,14 @@ export function ResearchPage() {
       : defaults;
   });
   const [submitted, setSubmitted] = useState(false);
+  const [sending, setSending] = useState(false);
+  const pending = useRef(false);
+  const [serverErrors, setServerErrors] = useState<ResearchFormErrors>({});
+  const [failure, setFailure] = useState<string>();
+  const clearFailure = () => {
+    setServerErrors({});
+    setFailure(undefined);
+  };
   const selectedName = selectedVersion?.name;
   const periodMin = selectedVersion?.periodFrom ?? RESEARCH_PERIOD_MIN;
   const periodMax = selectedVersion?.periodTo ?? RESEARCH_PERIOD_MAX;
@@ -102,10 +136,11 @@ export function ResearchPage() {
     });
   }
 
-  const errors = useMemo(
+  const localErrors = useMemo(
     () => (submitted ? validateResearchForm(values, versions, availableTickers) : {}),
     [submitted, values, versions, availableTickers],
   );
+  const errors = { ...serverErrors, ...localErrors };
   const errorCount = Object.keys(errors).length;
 
   const passportFields = useMemo(
@@ -117,11 +152,13 @@ export function ResearchPage() {
     field: K,
     value: ResearchFormValues[K],
   ) => {
+    clearFailure();
     setValues((previous) => ({ ...previous, [field]: value }));
   };
 
-  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (pending.current) return;
     setSubmitted(true);
 
     if (!ready) return;
@@ -130,12 +167,21 @@ export function ResearchPage() {
       return;
     }
 
-    const runId = getNextRunId();
-    const config = buildRunConfig(runId, values);
-    const initialRun = createInitialRunState(config);
-    saveResearchRun(initialRun);
-
-    navigate(generatePath(ROUTES.researchStatus, { id: runId }));
+    pending.current = true;
+    setSending(true);
+    clearFailure();
+    try {
+      const run = await createRun(toRunRequest(values));
+      navigate(generatePath(ROUTES.researchStatus, { id: run.id }));
+    } catch (error) {
+      if (error instanceof ApiError) {
+        setServerErrors(mapIssues(error, values));
+      }
+      setFailure(error instanceof Error ? error.message : 'Не удалось запустить исследование');
+    } finally {
+      pending.current = false;
+      setSending(false);
+    }
   };
 
   return (
@@ -145,13 +191,10 @@ export function ResearchPage() {
         <p className={styles.subtitle}>
           Все параметры попадут в паспорт запуска — повтор с ним даст идентичный результат
         </p>
-        <p className={styles.subtitle}>
-          Запуск расчёта пока демонстрационный. Выбор версий и инструментов работает с API.
-        </p>
       </header>
 
       <form className={styles.layout} onSubmit={handleSubmit} noValidate>
-        <div className={styles.sections}>
+        <fieldset className={styles.sections} disabled={sending}>
           <Card as="section" heading="01 Стратегия" className={styles.sectionCard}>
             <StrategySelector
               options={STRATEGY_OPTIONS}
@@ -190,7 +233,10 @@ export function ResearchPage() {
                   className={styles.select}
                   value={values.dataVersionId}
                   disabled={status !== 'ready' || versions.length === 0}
-                  onChange={(event) => selectDataset(event.target.value)}
+                  onChange={(event) => {
+                    clearFailure();
+                    selectDataset(event.target.value);
+                  }}
                 >
                   {!selectedVersion && <option value="">Нет готовых версий</option>}
                   {versions.map((version) => (
@@ -254,17 +300,12 @@ export function ResearchPage() {
 
           <Card as="section" heading="03 Капитал и издержки" className={styles.sectionCard}>
             <div className={styles.gridThree}>
-              <TextField
+              <GroupedNumberField
                 label="Начальный капитал, ₽"
-                type="text"
-                inputMode="decimal"
-                autoComplete="off"
-                maxLength={13}
+                decimals={2}
                 hint="1 000–1 000 000 000"
                 value={values.initialCapital}
-                onChange={(event) =>
-                  updateField('initialCapital', sanitizeDecimalInput(event.target.value, 2))
-                }
+                onChange={(value) => updateField('initialCapital', value)}
                 error={errors.initialCapital}
               />
               <TextField
@@ -293,18 +334,13 @@ export function ResearchPage() {
                 }
                 error={errors.slippagePercent}
               />
-              <TextField
-                label="Задержка исполнения, мин"
-                type="text"
-                inputMode="numeric"
-                autoComplete="off"
-                maxLength={3}
-                hint="0–525 мин"
-                value={values.executionDelayMinutes}
-                onChange={(event) =>
-                  updateField('executionDelayMinutes', sanitizeIntegerInput(event.target.value))
-                }
-                error={errors.executionDelayMinutes}
+              <GroupedNumberField
+                label="Задержка исполнения, торг. дней"
+                maxDigits={16}
+                hint="0 — в тот же день, 1 — в следующий торговый день"
+                value={values.executionDelayBars}
+                onChange={(value) => updateField('executionDelayBars', value)}
+                error={errors.executionDelayBars}
               />
               <TextField
                 label="Лимит ликвидности, % дн. объёма"
@@ -378,25 +414,20 @@ export function ResearchPage() {
 
                 <DateInput
                   label="Начало"
-                  min={RESEARCH_PERIOD_MIN}
-                  max={RESEARCH_PERIOD_MAX}
+                  min={values.dateFrom || periodMin}
+                  max={values.dateTo || periodMax}
                   value={values.stressStartDate}
                   onChange={(value) => updateField('stressStartDate', value)}
                   error={errors.stressStartDate}
                 />
 
-                <TextField
-                  label="Длительность, торг. дней"
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  maxLength={3}
-                  hint="1–252"
-                  value={values.stressDurationDays}
-                  onChange={(event) =>
-                    updateField('stressDurationDays', sanitizeIntegerInput(event.target.value))
-                  }
-                  error={errors.stressDurationDays}
+                <DateInput
+                  label="Окончание"
+                  min={values.stressStartDate || values.dateFrom || periodMin}
+                  max={values.dateTo || periodMax}
+                  value={values.stressEndDate}
+                  onChange={(value) => updateField('stressEndDate', value)}
+                  error={errors.stressEndDate}
                 />
 
                 {values.stressType === 'volatility_spike' ? (
@@ -441,7 +472,7 @@ export function ResearchPage() {
               </p>
             )}
           </Card>
-        </div>
+        </fieldset>
 
         <PassportPreview
           className={styles.sidebar}
@@ -449,8 +480,10 @@ export function ResearchPage() {
           seed={values.seed}
           seedError={errors.seed}
           onSeedChange={(seed) => updateField('seed', seed)}
-          formError={errorCount > 0 ? `Проверьте заполнение полей (${errorCount})` : undefined}
-          disabled={!ready}
+          formError={
+            failure ?? (errorCount > 0 ? `Проверьте заполнение полей (${errorCount})` : undefined)
+          }
+          disabled={!ready || sending}
         />
       </form>
     </section>

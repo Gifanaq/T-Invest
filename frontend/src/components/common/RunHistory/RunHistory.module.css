@@ -42,12 +42,12 @@
 }
 
 .tableWrapper {
+  container-type: inline-size;
   overflow-x: auto;
 }
 
 .table {
   width: 100%;
-  min-width: 900px;
   border-collapse: collapse;
 }
 
@@ -68,6 +68,27 @@
   font-size: 0.625rem;
   line-height: 1.6;
   white-space: nowrap;
+}
+
+.version {
+  display: block;
+  max-width: 11ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@container (max-width: 70rem) {
+  .table th,
+  .table td {
+    padding-inline: var(--space-2);
+  }
+
+  .table td.period,
+  .table td.launchedAt,
+  .table td.strategy {
+    white-space: normal;
+    text-wrap: balance;
+  }
 }
 
 .table tbody tr:last-child td {

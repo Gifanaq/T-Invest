@@ -10,7 +10,7 @@ const runs: RunHistoryItem[] = [
     dataVersion: 'moex-v12',
     status: 'running',
     returnPercent: null,
-    launchedAt: '18.10 14:02',
+    launchedAt: '2026-10-18T11:02:00Z',
   },
   {
     id: 'R-0041',
@@ -19,7 +19,7 @@ const runs: RunHistoryItem[] = [
     dataVersion: 'moex-v12',
     status: 'completed',
     returnPercent: 12.47,
-    launchedAt: '18.10 13:40',
+    launchedAt: '2026-10-18T10:40:00Z',
   },
 ];
 

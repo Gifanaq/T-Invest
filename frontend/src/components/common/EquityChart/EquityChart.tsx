@@ -278,14 +278,16 @@ export function EquityChart({
                 {dateFormat.format(first + Math.round(cursor * span) * DAY)}
                 <br />
                 {sample.approx ? '≈ ' : ''}
-                {sample.amount.toLocaleString('ru-RU', { maximumFractionDigits: 0 })} ₽
+                {groupDigits(sample.amount.toLocaleString('ru-RU', { maximumFractionDigits: 0 }))} ₽
                 <br />
                 {sample.approx ? '≈ ' : ''}
-                {(sample.amount / r.initialCapital - 1).toLocaleString('ru-RU', {
-                  style: 'percent',
-                  maximumFractionDigits: 2,
-                  signDisplay: 'exceptZero',
-                })}
+                {groupDigits(
+                  (sample.amount / r.initialCapital - 1).toLocaleString('ru-RU', {
+                    style: 'percent',
+                    maximumFractionDigits: 2,
+                    signDisplay: 'exceptZero',
+                  }),
+                )}
               </div>
             </>
           )}
@@ -302,3 +304,4 @@ export function EquityChart({
     </Card>
   );
 }
+import { groupDigits } from '@/utils/groupDigits';

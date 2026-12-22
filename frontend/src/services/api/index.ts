@@ -6,4 +6,4 @@ export { refreshSession } from './refresh';
 export { clearAccessToken } from './accessToken';
 export { subscribeToSessionExpiry } from './sessionEvents';
 export { listDatasets, listSecurities } from './datasets';
-export { listRuns, getRunSummary } from './runs';
+export { listRuns, getRunSummary, createRun } from './runs';

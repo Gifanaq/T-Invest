@@ -9,7 +9,9 @@ export function RunPassport({ passport }: { passport: Result['passport'] }) {
         {passport.map(({ label, value }) => (
           <div key={label}>
             <dt>{label}</dt>
-            <dd>{value}</dd>
+            <dd>
+              {label === 'Seed' || label === 'Капитал' ? groupDigits(value) : narrowGroups(value)}
+            </dd>
           </div>
         ))}
       </dl>
@@ -17,3 +19,4 @@ export function RunPassport({ passport }: { passport: Result['passport'] }) {
     </Card>
   );
 }
+import { groupDigits, narrowGroups } from '@/utils/groupDigits';

@@ -34,7 +34,7 @@ describe('DataVersionsTable', () => {
 
     expect(screen.getByText('14.10.2026')).toHaveAttribute('title', '14.10.2026 12:12 МСК');
     expect(screen.queryByText('14.10.2026 12:12')).not.toBeInTheDocument();
-    expect(screen.getByText('6270')).toBeInTheDocument();
+    expect(screen.getByText('6 270').textContent).toBe('6\u202f270');
     expect(screen.getAllByText('2020–2024')).toHaveLength(2);
     expect(screen.getAllByText('активная')).toHaveLength(1);
     expect(

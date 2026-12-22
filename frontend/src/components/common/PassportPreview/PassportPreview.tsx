@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/Button';
-import { TextField } from '@/components/ui/TextField';
+import { GroupedNumberField } from '@/components/ui/TextField/GroupedNumberField';
 import type { PassportField } from '@/types';
-import { cn, sanitizeIntegerInput } from '@/utils';
+import { cn } from '@/utils';
 
 import styles from './PassportPreview.module.css';
 
@@ -34,7 +34,7 @@ export function PassportPreview({
 
       <dl className={styles.list}>
         {fields.map((field) => (
-          <div key={field.label} className={styles.row}>
+          <div key={field.label} className={cn(styles.row, field.stacked && styles.stacked)}>
             <dt className={styles.label}>{field.label}</dt>
             <dd key={field.value} className={styles.value}>
               {keepParenthesizedParamsTogether(field.value)}
@@ -45,15 +45,10 @@ export function PassportPreview({
 
       <div className={styles.divider} aria-hidden="true" />
 
-      <TextField
+      <GroupedNumberField
         label="Seed"
-        type="text"
-        inputMode="numeric"
-        autoComplete="off"
-        maxLength={10}
-        hint="0–2 147 483 647"
         value={seed}
-        onChange={(event) => onSeedChange(sanitizeIntegerInput(event.target.value))}
+        onChange={onSeedChange}
         error={seedError}
         disabled={disabled}
       />

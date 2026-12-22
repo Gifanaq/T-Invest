@@ -48,10 +48,12 @@ describe('research validation', () => {
       stressEnabled: true,
       stressVolatilityMultiplier: '0,5',
       stressStartDate: '2020-05-01',
+      stressEndDate: '2020-04-30',
     };
     const errors = validateResearchForm(invalidStress, mockDataVersions);
     expect(errors.stressVolatilityMultiplier).toBe('От 1,1 до 10');
     expect(errors.stressStartDate).toBe('Вне выбранного периода');
+    expect(errors.stressEndDate).toBe('Окончание раньше начала');
 
     const disabledStress = { ...invalidStress, stressEnabled: false };
     expect(validateResearchForm(disabledStress, mockDataVersions)).toEqual({});
@@ -67,9 +69,8 @@ describe('research validation', () => {
       initialCapital: '500',
       commissionPercent: '8',
       slippagePercent: '6',
-      executionDelayMinutes: '600',
+      executionDelayBars: '-1',
       liquidityLimitPercent: '0,01',
-      stressDurationDays: '300',
       stressVolatilityMultiplier: '25',
       seed: '2147483648',
     };
@@ -78,25 +79,43 @@ describe('research validation', () => {
     expect(errors.initialCapital).toBe('От 1 000 до 1 000 000 000 ₽');
     expect(errors.commissionPercent).toBe('От 0 до 5 %');
     expect(errors.slippagePercent).toBe('От 0 до 5 %');
-    expect(errors.executionDelayMinutes).toBe('Целое от 0 до 525 мин');
+    expect(errors.executionDelayBars).toBe('Целое число от 0');
     expect(errors.liquidityLimitPercent).toBe('От 0,1 до 100 %');
-    expect(errors.stressDurationDays).toBe('Целое от 1 до 252');
     expect(errors.stressVolatilityMultiplier).toBe('От 1,1 до 10');
     expect(errors.seed).toBe('Целое от 0 до 2 147 483 647');
   });
 
-  it('checks MA window, mean window, and stress duration against period length', () => {
+  it('checks allocation only for buy and hold', () => {
+    const values = { ...createDefaultResearchValues('moex-v12'), allocationPercent: '0' };
+    expect(validateResearchForm(values, mockDataVersions)).toEqual({});
+    expect(
+      validateResearchForm({ ...values, strategy: 'buy_and_hold' }, mockDataVersions)
+        .allocationPercent,
+    ).toBe('Больше 0 и не больше 100 %');
+  });
+
+  it('rejects duplicate tickers and stress ending outside the period', () => {
+    const values = {
+      ...createDefaultResearchValues('moex-v12'),
+      instruments: 'SBER, sber',
+      stressEndDate: '2023-12-30',
+    };
+    expect(validateResearchForm(values, mockDataVersions)).toMatchObject({
+      instruments: 'Тикеры не должны повторяться',
+      stressEndDate: 'Вне выбранного периода',
+    });
+  });
+
+  it('checks MA and mean windows against period length', () => {
     const shortPeriod = {
       ...createDefaultResearchValues('moex-v12'),
       dateFrom: '2022-02-20',
       dateTo: '2022-03-05',
       stressStartDate: '2022-02-24',
-      stressDurationDays: '20',
       longMa: '50',
     };
     const errors = validateResearchForm(shortPeriod, mockDataVersions);
     expect(errors.longMa).toMatch(/Не больше длины периода/);
-    expect(errors.stressDurationDays).toMatch(/Не больше остатка периода/);
 
     const shortMean = {
       ...shortPeriod,
@@ -109,20 +128,17 @@ describe('research validation', () => {
     expect(mrErrors.deviationThreshold).toBe('От 0,1 до 10 σ');
   });
 
-  it('rejects a stress scenario that extends past the end of the research period', () => {
+  it('validates both stress dates inside the research period', () => {
     const tailStress = {
       ...createDefaultResearchValues('moex-v12'),
       dateFrom: '2021-01-04',
       dateTo: '2023-12-29',
       stressStartDate: '2023-12-29',
-      stressDurationDays: '10',
+      stressEndDate: '2024-01-01',
     };
-    expect(validateResearchForm(tailStress, mockDataVersions).stressDurationDays).toMatch(
-      /Не больше остатка периода/,
+    expect(validateResearchForm(tailStress, mockDataVersions).stressEndDate).toBe(
+      'Вне выбранного периода',
     );
-
-    const fittingStress = { ...tailStress, stressDurationDays: '1' };
-    expect(validateResearchForm(fittingStress, mockDataVersions)).toEqual({});
   });
 
   it('updates passport preview fields dynamically', () => {
@@ -134,8 +150,17 @@ describe('research validation', () => {
       stressEnabled: false,
     };
     const fields = buildPassportFields(values);
+    expect(fields.find((f) => f.label === 'Период')?.value).toBe('04.01.2021 — 29.12.2023');
     expect(fields.find((f) => f.label === 'Стратегия')?.value).toBe('Mean Reversion (14д, 1,5σ)');
     expect(fields.find((f) => f.label === 'Данные')?.value).toBe('moex-v11');
     expect(fields.find((f) => f.label === 'Стресс')).toBeUndefined();
+    expect(fields.some((f) => f.label === 'Версия кода')).toBe(false);
+  });
+
+  it('rejects IMOEX as an explicit instrument', () => {
+    const values = { ...createDefaultResearchValues('moex-v12'), instruments: 'SBER, IMOEX' };
+    expect(validateResearchForm(values, mockDataVersions).instruments).toBe(
+      'IMOEX нельзя добавить как отдельный инструмент',
+    );
   });
 });

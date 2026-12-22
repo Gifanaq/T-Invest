@@ -3,15 +3,16 @@ import type {
   PassportField,
   ResearchFormErrors,
   ResearchFormValues,
-  ResearchRunConfig,
   StrategyDefinition,
   StrategyId,
   StressScenarioType,
 } from '@/types';
 
+import { formatResearchPeriod } from '@/utils/formatResearchPeriod';
+import { groupDigits } from '@/utils/groupDigits';
+
 export const RESEARCH_PERIOD_MIN = '2020-01-01';
 export const RESEARCH_PERIOD_MAX = '2024-12-31';
-export const CODE_VERSION = '0.1.0 · fdcdda7';
 
 /**
  * Допустимые границы параметров исследования для устойчивости расчётов,
@@ -27,9 +28,9 @@ export const RESEARCH_LIMITS = {
   initialCapital: { min: 1_000, max: 1_000_000_000 },
   commissionPercent: { min: 0, max: 5 },
   slippagePercent: { min: 0, max: 5 },
-  executionDelayMinutes: { min: 0, max: 525 },
+  executionDelayBars: { min: 0 },
+  allocationPercent: { min: 0, max: 100 },
   liquidityLimitPercent: { min: 0.1, max: 100 },
-  stressDurationDays: { min: 1, max: 252 },
   stressVolatilityMultiplier: { min: 1.1, max: 10 },
   stressLiquidityPercent: { min: 1, max: 99 },
   seed: { min: 0, max: 2_147_483_647 },
@@ -74,12 +75,13 @@ export function createDefaultResearchValues(dataVersionId: string): ResearchForm
     initialCapital: '1000000,00',
     commissionPercent: '0,05',
     slippagePercent: '0,10',
-    executionDelayMinutes: '15',
+    executionDelayBars: '0',
+    allocationPercent: '100',
     liquidityLimitPercent: '10',
     stressEnabled: true,
     stressType: 'volatility_spike',
     stressStartDate: '2022-02-24',
-    stressDurationDays: '10',
+    stressEndDate: '2022-03-10',
     stressVolatilityMultiplier: '3,0',
     stressLiquidityPercent: '20',
     seed: '42',
@@ -111,10 +113,12 @@ function parseStrictInteger(raw: string): number {
 }
 
 function formatRuCurrency(value: number): string {
-  return `${new Intl.NumberFormat('ru-RU', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value)} ₽`;
+  return `${groupDigits(
+    new Intl.NumberFormat('ru-RU', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(value),
+  )} ₽`;
 }
 
 export function getStrategyLabel(strategy: StrategyId): string {
@@ -200,6 +204,12 @@ export function validateResearchForm(
     errors.instruments = 'Укажите хотя бы один тикер';
   } else if (invalidTickers.length > 0) {
     errors.instruments = `Некорректный тикер: ${invalidTickers.join(', ')}`;
+  } else if (
+    tickers.length !== values.instruments.split(',').filter((item) => item.trim()).length
+  ) {
+    errors.instruments = 'Тикеры не должны повторяться';
+  } else if (tickers.includes('IMOEX')) {
+    errors.instruments = 'IMOEX нельзя добавить как отдельный инструмент';
   } else if (tickers.length > RESEARCH_LIMITS.maxInstruments) {
     errors.instruments = `Не более ${RESEARCH_LIMITS.maxInstruments} тикеров`;
   } else if (availableTickers) {
@@ -286,13 +296,19 @@ export function validateResearchForm(
     errors.slippagePercent = `От 0 до ${RESEARCH_LIMITS.slippagePercent.max} %`;
   }
 
-  const delay = parseStrictInteger(values.executionDelayMinutes);
+  const delay = parseStrictInteger(values.executionDelayBars);
+  if (!Number.isInteger(delay) || delay < RESEARCH_LIMITS.executionDelayBars.min) {
+    errors.executionDelayBars = 'Целое число от 0';
+  }
+
+  const allocation = parseLocaleNumber(values.allocationPercent);
   if (
-    !Number.isInteger(delay) ||
-    delay < RESEARCH_LIMITS.executionDelayMinutes.min ||
-    delay > RESEARCH_LIMITS.executionDelayMinutes.max
+    values.strategy === 'buy_and_hold' &&
+    (!Number.isFinite(allocation) ||
+      allocation <= RESEARCH_LIMITS.allocationPercent.min ||
+      allocation > RESEARCH_LIMITS.allocationPercent.max)
   ) {
-    errors.executionDelayMinutes = `Целое от 0 до ${RESEARCH_LIMITS.executionDelayMinutes.max} мин`;
+    errors.allocationPercent = 'Больше 0 и не больше 100 %';
   }
 
   const liquidity = parseLocaleNumber(values.liquidityLimitPercent);
@@ -322,22 +338,17 @@ export function validateResearchForm(
       errors.stressStartDate = 'Вне выбранного периода';
     }
 
-    const duration = parseStrictInteger(values.stressDurationDays);
-    const remainingTradingDays =
-      !errors.stressStartDate && !errors.dateTo
-        ? estimateTradingDays(values.stressStartDate, values.dateTo)
-        : null;
-
-    if (
-      !Number.isInteger(duration) ||
-      duration < RESEARCH_LIMITS.stressDurationDays.min ||
-      duration > RESEARCH_LIMITS.stressDurationDays.max
+    if (!values.stressEndDate) {
+      errors.stressEndDate = 'Укажите дату окончания';
+    } else if (
+      values.stressEndDate < RESEARCH_PERIOD_MIN ||
+      values.stressEndDate > RESEARCH_PERIOD_MAX
     ) {
-      errors.stressDurationDays = `Целое от 1 до ${RESEARCH_LIMITS.stressDurationDays.max}`;
-    } else if (remainingTradingDays !== null && duration > remainingTradingDays) {
-      errors.stressDurationDays = `Не больше остатка периода (~${remainingTradingDays} торг. дн.)`;
-    } else if (periodTradingDays !== null && duration > periodTradingDays) {
-      errors.stressDurationDays = `Не больше длины периода (~${periodTradingDays} торг. дн.)`;
+      errors.stressEndDate = 'Период данных: 2020–2024';
+    } else if (values.stressEndDate < values.stressStartDate) {
+      errors.stressEndDate = 'Окончание раньше начала';
+    } else if (values.stressEndDate < values.dateFrom || values.stressEndDate > values.dateTo) {
+      errors.stressEndDate = 'Вне выбранного периода';
     }
 
     if (values.stressType === 'volatility_spike') {
@@ -389,14 +400,11 @@ export function buildPassportFields(
         ? `Mean Reversion (${values.meanWindow.trim() || '—'}д, ${values.deviationThreshold.trim() || '—'}σ)`
         : 'Buy & Hold';
 
-  const periodValue =
-    values.dateFrom && values.dateTo ? `${values.dateFrom} — ${values.dateTo}` : '—';
-
   const fields: PassportField[] = [
     { label: 'Стратегия', value: strategyValue },
     { label: 'Данные', value: datasetName ?? (values.dataVersionId || '—') },
     { label: 'Тикеры', value: tickers.length > 0 ? tickers.join(', ') : '—' },
-    { label: 'Период', value: periodValue },
+    { label: 'Период', value: formatResearchPeriod(values.dateFrom, values.dateTo), stacked: true },
     { label: 'Капитал', value: capitalLabel },
   ];
 
@@ -408,43 +416,5 @@ export function buildPassportFields(
     fields.push({ label: 'Стресс', value: stressLabel });
   }
 
-  fields.push({ label: 'Версия кода', value: CODE_VERSION });
   return fields;
-}
-
-export function buildRunConfig(id: string, values: ResearchFormValues): ResearchRunConfig {
-  return {
-    id,
-    strategy: values.strategy,
-    strategyTitle: getStrategyTitle(values),
-    dataVersionId: values.dataVersionId,
-    instruments: parseTickers(values.instruments),
-    dateFrom: values.dateFrom,
-    dateTo: values.dateTo,
-    initialCapital: Math.round(parseLocaleNumber(values.initialCapital) * 100) / 100,
-    commissionPercent: parseLocaleNumber(values.commissionPercent),
-    slippagePercent: parseLocaleNumber(values.slippagePercent),
-    executionDelayMinutes: parseStrictInteger(values.executionDelayMinutes),
-    liquidityLimitPercent: parseLocaleNumber(values.liquidityLimitPercent),
-    stressEnabled: values.stressEnabled,
-    stressType: values.stressType,
-    stressStartDate: values.stressStartDate,
-    stressDurationDays: parseStrictInteger(values.stressDurationDays),
-    stressVolatilityMultiplier: parseLocaleNumber(values.stressVolatilityMultiplier),
-    stressLiquidityPercent: parseLocaleNumber(values.stressLiquidityPercent),
-    seed: parseStrictInteger(values.seed),
-    codeVersion: CODE_VERSION,
-    ...(values.strategy === 'ma_crossover'
-      ? {
-          shortMa: parseStrictInteger(values.shortMa),
-          longMa: parseStrictInteger(values.longMa),
-        }
-      : {}),
-    ...(values.strategy === 'mean_reversion'
-      ? {
-          meanWindow: parseStrictInteger(values.meanWindow),
-          deviationThreshold: parseLocaleNumber(values.deviationThreshold),
-        }
-      : {}),
-  };
 }

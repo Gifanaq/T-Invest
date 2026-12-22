@@ -1,0 +1,29 @@
+/* Общие строки для подписи, поля, подсказки и ошибки в каждом ряду. */
+@supports (grid-template-rows: subgrid) {
+  .fields {
+    row-gap: 0;
+  }
+
+  .fields > div {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    grid-template-columns: minmax(0, 1fr);
+    align-self: stretch;
+    row-gap: 0;
+  }
+
+  .fields > div > label {
+    align-self: end;
+    margin-bottom: var(--space-2);
+  }
+
+  .fields > div > p {
+    margin-top: var(--space-2);
+  }
+
+  .fields > div > :nth-child(2),
+  .fields > div select {
+    height: 44px;
+  }
+}

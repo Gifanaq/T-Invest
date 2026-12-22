@@ -20,9 +20,22 @@ export function StrategyParams({
   if (values.strategy === 'buy_and_hold') {
     return (
       <div className={styles.noteBox}>
+        <TextField
+          label="Доля капитала, %"
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          maxLength={6}
+          hint="Больше 0 и до 100 % включительно"
+          value={values.allocationPercent}
+          onChange={(event) =>
+            onChange('allocationPercent', sanitizeDecimalInput(event.target.value, 2))
+          }
+          error={errors.allocationPercent}
+          disabled={disabled}
+        />
         <p className={styles.noteText}>
-          Распределение: равные доли. Покупка выбранных инструментов на доступный капитал в начале
-          периода и удержание до конца.
+          Покупка выбранных инструментов и удержание до конца периода.
         </p>
       </div>
     );

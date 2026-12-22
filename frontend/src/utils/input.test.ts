@@ -14,4 +14,8 @@ describe('input sanitizers', () => {
     expect(sanitizeDecimalInput('1000a.50,25,99')).toBe('1000,502599');
     expect(sanitizeDecimalInput('1000.259', 2)).toBe('1000,25');
   });
+
+  it('keeps digits in ticker symbols', () => {
+    expect(sanitizeTickersInput('abc123')).toBe('ABC123');
+  });
 });

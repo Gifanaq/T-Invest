@@ -84,7 +84,9 @@ export function RunSummaryPreview({ id }: { id: string }) {
                 <dt>Прогресс</dt>
                 <dd>{run.progress}%</dd>
                 <dt>Доходность</dt>
-                <dd>{run.total_return_pct === null ? '—' : `${run.total_return_pct} %`}</dd>
+                <dd>
+                  {run.total_return_pct === null ? '—' : `${groupDigits(run.total_return_pct)} %`}
+                </dd>
               </dl>
               {run.error_message && (
                 <p role="alert" className={styles.error}>
@@ -105,3 +107,4 @@ export function RunSummaryPreview({ id }: { id: string }) {
     </section>
   );
 }
+import { groupDigits } from '@/utils/groupDigits';

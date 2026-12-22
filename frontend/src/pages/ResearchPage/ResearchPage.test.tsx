@@ -2,17 +2,17 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 
-import { ResearchStatusPage } from '@/pages/ResearchStatusPage';
-import { listSecurities } from '@/services/api';
+import { createRun, listSecurities } from '@/services/api';
+import { ApiError } from '@/services/api/errors';
 import { useDatasetStore } from '@/stores';
-import { makeDataset, makeSecurity } from '../../../tests/apiFixtures';
+import { makeDataset, makeRun, makeSecurity } from '../../../tests/apiFixtures';
 
 import { ResearchPage } from './ResearchPage';
 
 vi.mock('@/services/api', () => ({
   listDatasets: vi.fn(),
   listSecurities: vi.fn(),
-  getRunSummary: vi.fn(),
+  createRun: vi.fn(),
 }));
 
 function renderResearch() {
@@ -20,7 +20,7 @@ function renderResearch() {
     <MemoryRouter initialEntries={['/research']}>
       <Routes>
         <Route path="/research" element={<ResearchPage />} />
-        <Route path="/research/:id" element={<ResearchStatusPage />} />
+        <Route path={`/research/${makeRun().id}`} element={<p>Статус запуска</p>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -28,7 +28,7 @@ function renderResearch() {
 
 describe('ResearchPage', () => {
   beforeEach(() => {
-    window.sessionStorage.clear();
+    vi.mocked(createRun).mockReset().mockResolvedValue(makeRun());
     useDatasetStore.getState().reset();
     useDatasetStore.setState({
       status: 'ready',
@@ -42,8 +42,6 @@ describe('ResearchPage', () => {
     });
     vi.mocked(listSecurities).mockResolvedValue([makeSecurity('GAZP', 'dataset-11')]);
   });
-
-  afterEach(() => useDatasetStore.getState().reset());
 
   it('updates passport live when strategy or data version changes', async () => {
     renderResearch();
@@ -62,6 +60,20 @@ describe('ResearchPage', () => {
     expect(screen.getByText('Недоступны в выбранной версии: SBER, LKOH')).toBeInTheDocument();
   });
 
+  it('groups capital and preserves the caret when deleting across a separator', async () => {
+    const user = userEvent.setup();
+    renderResearch();
+    const capital = screen.getByLabelText<HTMLInputElement>('Начальный капитал, ₽');
+    expect(capital).toHaveValue('1\u202f000\u202f000,00');
+    await user.clear(capital);
+    await user.paste('12 345 678.90');
+    expect(capital).toHaveValue('12\u202f345\u202f678,90');
+    capital.setSelectionRange(3, 3);
+    await user.keyboard('{Backspace}');
+    expect(capital).toHaveValue('1\u202f345\u202f678,90');
+    expect(capital.selectionStart).toBe(1);
+  });
+
   it('prevents launch when validation fails', async () => {
     renderResearch();
 
@@ -74,14 +86,41 @@ describe('ResearchPage', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Проверьте заполнение полей');
   });
 
-  it('launches a valid run and navigates to the status page', async () => {
+  it.each(['MA Crossover', 'Buy & Hold', 'Mean Reversion'])('launches %s by UUID', async (name) => {
     renderResearch();
-
+    await userEvent.click(screen.getByRole('radio', { name: new RegExp(name) }));
     await userEvent.click(screen.getByRole('button', { name: /Запустить/ }));
+    expect(await screen.findByText('Статус запуска')).toBeInTheDocument();
+    expect(createRun).toHaveBeenCalledTimes(1);
+  });
 
-    expect(await screen.findByText('R-0043')).toBeInTheDocument();
-    expect(screen.getByText('MA Crossover 20/50')).toBeInTheDocument();
-    expect(screen.getByText('Выполняется')).toBeInTheDocument();
+  it('blocks duplicate submissions while waiting for the server', async () => {
+    vi.mocked(createRun).mockReturnValueOnce(new Promise(() => {}));
+    renderResearch();
+    const button = screen.getByRole('button', { name: /Запустить/ });
+    await userEvent.dblClick(button);
+    expect(button).toBeDisabled();
+    expect(createRun).toHaveBeenCalledTimes(1);
+  });
+
+  it('disables launch without an available version', () => {
+    useDatasetStore.setState({ datasets: [], selectedId: null });
+    renderResearch();
+    expect(screen.getByRole('button', { name: /Запустить/ })).toBeDisabled();
+  });
+
+  it('shows server field errors and allows a retry', async () => {
+    vi.mocked(createRun).mockRejectedValueOnce(
+      new ApiError(422, 'Ошибка параметров', [
+        { loc: ['body', 'tickers', 0], msg: 'Нет данных по тикеру', type: 'value_error' },
+      ]),
+    );
+    renderResearch();
+    const button = screen.getByRole('button', { name: /Запустить/ });
+    await userEvent.click(button);
+    expect(await screen.findByText('Нет данных по тикеру')).toBeInTheDocument();
+    await userEvent.click(button);
+    expect(await screen.findByText('Статус запуска')).toBeInTheDocument();
   });
 
   it('sanitizes tickers to uppercase letters and digits, and capital to digits and a single comma', async () => {

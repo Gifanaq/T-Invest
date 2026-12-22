@@ -26,15 +26,17 @@ describe('HomePage', () => {
   });
 
   it('loads personal history and links completed runs to their UUID', async () => {
-    const run = makeRun();
+    const run = makeRun({ created_at: '2026-10-15T20:08:00Z' });
     vi.mocked(listRuns).mockResolvedValue([run]);
     render(
       <MemoryRouter>
         <HomePage />
       </MemoryRouter>,
     );
-    expect(screen.getByText('moex-v1')).toBeInTheDocument();
+    expect(await screen.findByTitle(run.dataset_version)).toHaveTextContent('moex-v1');
+    expect(screen.getAllByText('moex-v1')).toHaveLength(2);
     expect(screen.getByText('14.10.2026')).toHaveAttribute('title', '14.10.2026 12:12 МСК');
+    expect(screen.getByText('15.10.2026')).toHaveAttribute('title', '15.10.2026 23:08 МСК');
     expect(
       screen.getByText((_, element) => element?.textContent === 'период 2020–2024'),
     ).toBeInTheDocument();

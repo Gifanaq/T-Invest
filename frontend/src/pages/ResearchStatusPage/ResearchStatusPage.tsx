@@ -182,7 +182,7 @@ export function ResearchStatusPage() {
           <span className={styles.runId}>{run.id}</span>
           <h1 className={styles.title}>{run.title}</h1>
           <p className={styles.meta}>
-            {run.period} · {run.dataVersion} · seed {run.seed}
+            {run.period} · {run.dataVersion} · seed {groupDigits(run.seed)}
           </p>
         </div>
 
@@ -215,3 +215,4 @@ export function ResearchStatusPage() {
     </section>
   );
 }
+import { groupDigits } from '@/utils/groupDigits';

@@ -83,11 +83,11 @@ export function DataVersionsTable({ versions, onSelect, className }: DataVersion
                             aria-controls={expanded ? detailsId : undefined}
                             onClick={() => setExpandedId(expanded ? null : version.id)}
                           >
-                            {version.instrumentsCount}
+                            {formatNumber(version.instrumentsCount)}
                             <PixelIcon name="chevronDown" />
                           </button>
                         ) : (
-                          version.instrumentsCount
+                          formatNumber(version.instrumentsCount)
                         )}
                       </td>
                       <td className={styles.numeric}>{formatNumber(version.candlesCount)}</td>

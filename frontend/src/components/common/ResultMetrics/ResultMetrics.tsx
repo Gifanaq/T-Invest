@@ -16,7 +16,7 @@ export function ResultMetrics({ result: r }: { result: Result }) {
               label === 'Доходность' ? returnColor : label === 'Макс. просадка' ? s.red : undefined
             }
           >
-            {value}
+            {groupDigits(value)}
           </strong>
           {label === 'Доходность' && (
             <span className={cn(s.profit, returnColor)}>
@@ -29,3 +29,4 @@ export function ResultMetrics({ result: r }: { result: Result }) {
     </div>
   );
 }
+import { groupDigits } from '@/utils/groupDigits';

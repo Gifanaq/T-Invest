@@ -11,8 +11,8 @@ describe('formatPeriod', () => {
 });
 
 describe('formatNumber', () => {
-  it('keeps candle counts together without thousands separators', () => {
-    expect(formatNumber(6270)).toBe('6270');
-    expect(formatNumber(1234567)).toBe('1234567');
+  it('uses narrow non-breaking separators for candle counts', () => {
+    expect(formatNumber(6270)).toBe('6\u202f270');
+    expect(formatNumber(1234567)).toBe('1\u202f234\u202f567');
   });
 });

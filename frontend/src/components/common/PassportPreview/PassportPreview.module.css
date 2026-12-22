@@ -51,6 +51,12 @@
   font-variant-ligatures: none;
 }
 
+.stacked .value {
+  flex-basis: 100%;
+  word-spacing: -0.5em;
+  text-wrap: balance;
+}
+
 .divider {
   height: 0;
   border-top: 2px dashed var(--color-border-strong);

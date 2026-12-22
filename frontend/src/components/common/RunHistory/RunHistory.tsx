@@ -3,6 +3,7 @@ import { useId, useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
+import { formatLoadedAt, formatLoadedDate } from '@/utils';
 import styles from './RunHistory.module.css';
 
 export type RunStatus = 'pending' | 'running' | 'completed' | 'failed';
@@ -13,6 +14,7 @@ export interface RunHistoryItem {
   strategy: string;
   period: string;
   dataVersion: string;
+  versionId?: string;
   status: RunStatus;
   returnPercent: number | null;
   launchedAt: string;
@@ -137,10 +139,14 @@ export function RunHistory({
             ) : (
               filteredRuns.map((run) => (
                 <tr key={run.id}>
-                  <td title={run.id}>{run.id.length > 16 ? run.id.slice(0, 8) + '...' : run.id}</td>
-                  <td>{run.strategy}</td>
-                  <td>{run.period}</td>
-                  <td>{run.dataVersion}</td>
+                  <td title={run.id}>{run.id.length > 16 ? run.id.slice(0, 8) : run.id}</td>
+                  <td className={styles.strategy}>{run.strategy}</td>
+                  <td className={styles.period}>{run.period}</td>
+                  <td>
+                    <span className={styles.version} title={run.versionId || run.dataVersion}>
+                      {run.dataVersion}
+                    </span>
+                  </td>
                   <td className={styles.statusCell}>
                     <span className={`${styles.status} ${styles[run.status]}`}>
                       {STATUS_LABEL[run.status]}
@@ -157,9 +163,13 @@ export function RunHistory({
                   >
                     {run.returnPercent === null
                       ? '—'
-                      : `${RETURN_FORMATTER.format(run.returnPercent)} %`}
+                      : `${groupDigits(RETURN_FORMATTER.format(run.returnPercent))} %`}
                   </td>
-                  <td className={styles.launchedAt}>{run.launchedAt}</td>
+                  <td className={styles.launchedAt}>
+                    <time dateTime={run.launchedAt} title={`${formatLoadedAt(run.launchedAt)} МСК`}>
+                      {formatLoadedDate(run.launchedAt)}
+                    </time>
+                  </td>
                   {showActions && (
                     <td className={styles.actionCell}>
                       {run.resultUrl ? (
@@ -209,3 +219,4 @@ export function RunHistory({
     </section>
   );
 }
+import { groupDigits } from '@/utils/groupDigits';

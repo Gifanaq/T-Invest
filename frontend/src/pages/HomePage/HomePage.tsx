@@ -9,6 +9,7 @@ import { listRuns } from '@/services/api';
 import { useDatasetStore } from '@/stores';
 import type { RunSummaryResponse, StrategyId } from '@/types';
 import { formatLoadedAt, formatLoadedDate } from '@/utils';
+import { formatResearchPeriod } from '@/utils/formatResearchPeriod';
 
 import styles from './HomePage.module.css';
 
@@ -25,31 +26,17 @@ interface HistoryResponse {
   error: string | null;
 }
 
-function formatDate(value: string) {
-  const [year, month, day] = value.slice(0, 10).split('-');
-  return `${day}.${month}.${year}`;
-}
-
-function formatLaunchedAt(value: string) {
-  return new Date(value).toLocaleString('ru-RU', {
-    timeZone: 'Europe/Moscow',
-    day: '2-digit',
-    month: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-
-function toItem(run: RunSummaryResponse): RunHistoryItem {
+function toItem(run: RunSummaryResponse, datasetName?: string): RunHistoryItem {
   const percent = run.total_return_pct === null ? null : Number(run.total_return_pct);
   return {
     id: run.id,
     strategy: STRATEGIES[run.strategy_name],
-    period: `${formatDate(run.period_start)} — ${formatDate(run.period_end)}`,
-    dataVersion: run.dataset_version,
+    period: formatResearchPeriod(run.period_start, run.period_end),
+    dataVersion: datasetName || run.dataset_version,
+    versionId: run.dataset_version,
     status: run.status,
     returnPercent: percent !== null && Number.isFinite(percent) ? percent : null,
-    launchedAt: formatLaunchedAt(run.created_at),
+    launchedAt: run.created_at,
     resultUrl: generatePath(run.status === 'completed' ? ROUTES.results : ROUTES.researchStatus, {
       id: run.id,
     }),
@@ -170,7 +157,9 @@ export function HomePage() {
         </Link>
       )}
       <RunHistory
-        runs={runs.slice(0, PAGE_SIZE).map(toItem)}
+        runs={runs
+          .slice(0, PAGE_SIZE)
+          .map((run) => toItem(run, datasets.find((item) => item.id === run.dataset_id)?.name))}
         strategy={strategy ? STRATEGIES[strategy] : ''}
         strategies={Object.values(STRATEGIES)}
         onStrategyChange={(value) => {

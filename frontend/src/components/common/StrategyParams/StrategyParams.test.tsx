@@ -37,7 +37,7 @@ describe('StrategyParams', () => {
     expect(screen.getByLabelText('Порог отклонения, σ')).toBeInTheDocument();
   });
 
-  it('renders equal-weight note for Buy & Hold', () => {
+  it('renders allocation input for Buy & Hold', () => {
     render(
       <StrategyParams
         values={{ ...createDefaultResearchValues('moex-v12'), strategy: 'buy_and_hold' }}
@@ -46,6 +46,6 @@ describe('StrategyParams', () => {
       />,
     );
 
-    expect(screen.getByText(/равные доли/i)).toBeInTheDocument();
+    expect(screen.getByLabelText('Доля капитала, %')).toHaveValue('100');
   });
 });

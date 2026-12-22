@@ -1,4 +1,5 @@
 import type { Result } from '@/types';
+import { groupDigits } from './groupDigits';
 
 const rubles = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB' });
 const signedRubles = new Intl.NumberFormat('ru-RU', {
@@ -9,7 +10,8 @@ const signedRubles = new Intl.NumberFormat('ru-RU', {
 
 export function capitalSummary({ initialCapital, finalCapital }: Result) {
   return {
-    equity: rubles.format(initialCapital) + ' → ' + rubles.format(finalCapital),
-    profit: signedRubles.format(finalCapital - initialCapital),
+    equity:
+      groupDigits(rubles.format(initialCapital)) + ' → ' + groupDigits(rubles.format(finalCapital)),
+    profit: groupDigits(signedRubles.format(finalCapital - initialCapital)),
   };
 }

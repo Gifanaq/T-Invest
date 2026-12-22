@@ -10,6 +10,7 @@ export interface StrategyDefinition {
 
 export interface ResearchFormValues {
   strategy: StrategyId;
+  allocationPercent: string;
   shortMa: string;
   longMa: string;
   meanWindow: string;
@@ -21,12 +22,12 @@ export interface ResearchFormValues {
   initialCapital: string;
   commissionPercent: string;
   slippagePercent: string;
-  executionDelayMinutes: string;
+  executionDelayBars: string;
   liquidityLimitPercent: string;
   stressEnabled: boolean;
   stressType: StressScenarioType;
   stressStartDate: string;
-  stressDurationDays: string;
+  stressEndDate: string;
   stressVolatilityMultiplier: string;
   stressLiquidityPercent: string;
   seed: string;
@@ -39,6 +40,7 @@ export type ResearchFormErrors = Partial<Record<ResearchFormField, string>>;
 export interface PassportField {
   label: string;
   value: string;
+  stacked?: boolean;
 }
 
 export interface ResearchRunConfig {

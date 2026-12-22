@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/Button';
 import { TradeFilters } from '@/components/common/TradeFilters';
 import type { Trade, TradeFilterValues, Result, TradeSelection } from '@/types';
 import { cn } from '@/utils';
+import { groupDigits } from '@/utils/groupDigits';
 import { Card } from '@/components/ui/Card';
 import s from './TradesTable.module.css';
 
@@ -51,7 +52,7 @@ export function TradesTable({
       heading="Сделки"
       meta={
         <span aria-live="polite">
-          {rows.length} из {newestFirst.length}
+          {groupDigits(rows.length)} из {groupDigits(newestFirst.length)}
         </span>
       }
     >
@@ -89,11 +90,16 @@ export function TradesTable({
                 </td>
                 <td>{row.ticker}</td>
                 <td className={row.side === 'Покупка' ? s.green : s.red}>{row.side}</td>
-                <td>{row.quantity.replace(' / ', '/')}</td>
-                <td>{row.price}</td>
-                <td>{row.amount}</td>
-                <td>{row.commission}</td>
-                <td>{row.slippage}</td>
+                <td>
+                  {row.quantity
+                    .split(/\s*\/\s*/)
+                    .map(groupDigits)
+                    .join('/')}
+                </td>
+                <td>{groupDigits(row.price)}</td>
+                <td>{groupDigits(row.amount)}</td>
+                <td>{groupDigits(row.commission)}</td>
+                <td>{groupDigits(row.slippage)}</td>
                 <td>
                   <span className={statusStyles[row.status]}>{row.status}</span>
                 </td>
