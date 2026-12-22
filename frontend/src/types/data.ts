@@ -16,4 +16,6 @@ export interface DataVersion {
   instrumentsCount: number;
   candlesCount: number;
   isActive: boolean;
+  status?: 'downloading' | 'ready' | 'failed';
+  error?: string | null;
 }

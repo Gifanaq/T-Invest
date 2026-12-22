@@ -4,11 +4,12 @@ import { Link, generatePath, useParams } from 'react-router';
 import { RunLog } from '@/components/common/RunLog';
 import { RunProgress } from '@/components/common/RunProgress';
 import { RunStages } from '@/components/common/RunStages';
+import { RunSummaryPreview } from '@/components/common/RunSummaryPreview';
 import { Button } from '@/components/ui/Button';
 import { ROUTES } from '@/config/routes';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import type { ResearchRunState, ResearchRunStatus } from '@/types';
-import { cn, getResearchRun, saveResearchRun } from '@/utils';
+import { cn, getResearchRun, isBackendRunId, saveResearchRun } from '@/utils';
 
 import styles from './ResearchStatusPage.module.css';
 
@@ -171,7 +172,7 @@ export function ResearchStatusPage() {
   }, [shouldSimulate, id]);
 
   if (!run) {
-    return <NotFoundPage />;
+    return isBackendRunId(id) ? <RunSummaryPreview id={id} /> : <NotFoundPage />;
   }
 
   return (

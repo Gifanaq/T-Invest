@@ -48,6 +48,6 @@ describe('RunHistory', () => {
   it('shows an empty state when there are no runs', () => {
     render(<RunHistory runs={[]} />);
 
-    expect(screen.getByText('Нет запусков для выбранной стратегии.')).toBeInTheDocument();
+    expect(screen.getByText('Запусков пока нет.')).toBeInTheDocument();
   });
 });

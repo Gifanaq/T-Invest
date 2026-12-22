@@ -1,0 +1,86 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
+
+import { listRuns } from '@/services/api';
+import { useDatasetStore } from '@/stores';
+import { makeDataset, makeRun } from '../../../tests/apiFixtures';
+
+import { HomePage } from './HomePage';
+
+vi.mock('@/services/api', () => ({
+  listRuns: vi.fn(),
+  listDatasets: vi.fn(),
+  listSecurities: vi.fn(),
+}));
+
+describe('HomePage', () => {
+  beforeEach(() => {
+    useDatasetStore.getState().reset();
+    useDatasetStore.setState({
+      status: 'ready',
+      datasets: [makeDataset()],
+      selectedId: 'dataset-12',
+    });
+    vi.resetAllMocks();
+  });
+
+  it('loads personal history and links completed runs to their UUID', async () => {
+    const run = makeRun();
+    vi.mocked(listRuns).mockResolvedValue([run]);
+    render(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>,
+    );
+    expect(screen.getAllByText('moex-v12').length).toBeGreaterThan(0);
+    const link = await screen.findByRole('link', { name: `Открыть ${run.id}` });
+    expect(link).toHaveAttribute('href', `/results/${run.id}`);
+    expect(screen.getByText('04.01.2021 — 29.12.2023')).toBeInTheDocument();
+    expect(screen.getByText('+12,47 %')).toBeInTheDocument();
+  });
+
+  it('filters on the server and resets the page offset', async () => {
+    vi.mocked(listRuns)
+      .mockResolvedValueOnce(
+        Array.from({ length: 21 }, (_, index) => makeRun({ id: `run-${index}` })),
+      )
+      .mockResolvedValueOnce([makeRun()])
+      .mockResolvedValueOnce([]);
+    render(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Далее' })).toBeEnabled());
+    await userEvent.click(screen.getByRole('button', { name: 'Далее' }));
+    await waitFor(() =>
+      expect(listRuns).toHaveBeenLastCalledWith(expect.objectContaining({ offset: 20 })),
+    );
+    await userEvent.selectOptions(
+      screen.getByRole('combobox', { name: 'Стратегия' }),
+      'MA Crossover',
+    );
+    await waitFor(() =>
+      expect(listRuns).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          strategyName: 'ma_crossover',
+          offset: 0,
+        }),
+      ),
+    );
+    expect(await screen.findByText('Нет запусков для выбранной стратегии.')).toBeInTheDocument();
+  });
+
+  it('shows a retryable history error', async () => {
+    vi.mocked(listRuns).mockRejectedValueOnce(new Error('Offline')).mockResolvedValueOnce([]);
+    render(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent('Offline');
+    await userEvent.click(screen.getByRole('button', { name: 'Повторить' }));
+    expect(await screen.findByText('Запусков пока нет.')).toBeInTheDocument();
+  });
+});

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useParams } from 'react-router';
 import { results } from '@/mocks';
-import { downloadReport } from '@/utils';
+import { downloadReport, isBackendRunId } from '@/utils';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { emptyFilters, useTradeFilters } from '@/hooks';
 import type { Trade, TradeSelection } from '@/types';
@@ -10,6 +10,7 @@ import { PixelIcon } from '@/components/ui/PixelIcon';
 import { EquityChart } from '@/components/common/EquityChart';
 import { SignalsChart } from '@/components/common/SignalsChart';
 import { RunPassport } from '@/components/common/RunPassport';
+import { RunSummaryPreview } from '@/components/common/RunSummaryPreview';
 import { ResultMetrics } from '@/components/common/ResultMetrics';
 import { TradesTable } from '@/components/common/TradesTable';
 import s from './ResultsPage.module.css';
@@ -34,7 +35,9 @@ export function ResultsPage() {
     setFilters(emptyFilters);
   }
 
-  if (!result) return <NotFoundPage />;
+  if (!result) {
+    return isBackendRunId(id) ? <RunSummaryPreview id={id} /> : <NotFoundPage />;
+  }
 
   const showTrade = (trade: Trade) => {
     if (newestFirst.indexOf(trade) >= PREVIEW_SIZE) setExpanded(true);

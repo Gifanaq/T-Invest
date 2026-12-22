@@ -35,7 +35,7 @@ export const RESEARCH_LIMITS = {
   seed: { min: 0, max: 2_147_483_647 },
 } as const;
 
-const TICKER_PATTERN = /^[A-Z]{1,12}$/;
+const TICKER_PATTERN = /^[A-Z0-9]{1,12}$/;
 
 export const STRATEGY_OPTIONS: readonly StrategyDefinition[] = [
   {
@@ -155,6 +155,7 @@ function estimateTradingDays(dateFrom: string, dateTo: string): number | null {
 export function validateResearchForm(
   values: ResearchFormValues,
   versions: readonly DataVersion[],
+  availableTickers?: readonly string[],
 ): ResearchFormErrors {
   const errors: ResearchFormErrors = {};
 
@@ -201,6 +202,11 @@ export function validateResearchForm(
     errors.instruments = `Некорректный тикер: ${invalidTickers.join(', ')}`;
   } else if (tickers.length > RESEARCH_LIMITS.maxInstruments) {
     errors.instruments = `Не более ${RESEARCH_LIMITS.maxInstruments} тикеров`;
+  } else if (availableTickers) {
+    const unavailable = tickers.filter((ticker) => !availableTickers.includes(ticker));
+    if (unavailable.length > 0) {
+      errors.instruments = `Недоступны в выбранной версии: ${unavailable.join(', ')}`;
+    }
   }
 
   // Стратегия и её параметры
@@ -368,7 +374,10 @@ export function validateResearchForm(
   return errors;
 }
 
-export function buildPassportFields(values: ResearchFormValues): PassportField[] {
+export function buildPassportFields(
+  values: ResearchFormValues,
+  datasetName?: string,
+): PassportField[] {
   const capital = parseLocaleNumber(values.initialCapital);
   const capitalLabel = Number.isFinite(capital) && capital > 0 ? formatRuCurrency(capital) : '—';
   const tickers = parseTickers(values.instruments);
@@ -385,7 +394,7 @@ export function buildPassportFields(values: ResearchFormValues): PassportField[]
 
   const fields: PassportField[] = [
     { label: 'Стратегия', value: strategyValue },
-    { label: 'Данные', value: values.dataVersionId || '—' },
+    { label: 'Данные', value: datasetName ?? (values.dataVersionId || '—') },
     { label: 'Тикеры', value: tickers.length > 0 ? tickers.join(', ') : '—' },
     { label: 'Период', value: periodValue },
     { label: 'Капитал', value: capitalLabel },

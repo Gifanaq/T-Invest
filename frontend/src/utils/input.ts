@@ -1,8 +1,8 @@
 /**
- * Разрешает только латинские буквы, запятые и пробелы; приводит буквы к верхнему регистру.
+ * Разрешает латинские буквы, цифры, запятые и пробелы; приводит буквы к верхнему регистру.
  */
 export function sanitizeTickersInput(value: string): string {
-  return value.toUpperCase().replace(/[^A-Z, ]/g, '');
+  return value.toUpperCase().replace(/[^A-Z0-9, ]/g, '');
 }
 
 /**

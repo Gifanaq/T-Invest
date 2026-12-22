@@ -1,80 +1,102 @@
-import { generatePath } from 'react-router';
+import { useEffect, useState } from 'react';
+import { generatePath, Link } from 'react-router';
 
 import { RunHistory, type RunHistoryItem } from '@/components/common/RunHistory';
+import { Button } from '@/components/ui/Button';
 import { InfoCard } from '@/components/ui/InfoCard';
-
 import { ROUTES } from '@/config/routes';
-import { results } from '@/mocks';
+import { listRuns } from '@/services/api';
+import { useDatasetStore } from '@/stores';
+import type { RunSummaryResponse, StrategyId } from '@/types';
+
 import styles from './HomePage.module.css';
 
-const runs: RunHistoryItem[] = [
-  {
-    id: 'R-0042',
-    strategy: 'MA Crossover',
-    period: '2021-01-04 — 2023-12-29',
-    dataVersion: 'moex-v12',
-    status: 'running',
-    returnPercent: null,
-    launchedAt: '18.10 14:02',
-  },
-  {
-    id: 'R-0041',
-    strategy: 'Buy & Hold',
-    period: '2020-01-03 — 2024-12-30',
-    dataVersion: 'moex-v12',
-    status: 'completed',
-    returnPercent: 12.47,
-    launchedAt: '18.10 13:40',
-  },
-  {
-    id: 'R-0040',
-    strategy: 'Mean Reversion',
-    period: '2022-03-01 — 2022-12-30',
-    dataVersion: 'moex-v12',
-    status: 'completed',
-    returnPercent: 2.64,
-    launchedAt: '17.10 19:15',
-  },
-  {
-    id: 'R-0039',
-    strategy: 'Mean Reversion',
-    period: '2022-03-01 — 2022-12-30',
-    dataVersion: 'moex-v11',
-    status: 'completed',
-    returnPercent: -3.08,
-    launchedAt: '17.10 18:51',
-  },
-  {
-    id: 'R-0038',
-    strategy: 'MA Crossover',
-    period: '2020-01-03 — 2021-12-30',
-    dataVersion: 'moex-v11',
-    status: 'completed',
-    returnPercent: 5.91,
-    launchedAt: '16.10 11:20',
-  },
-  {
-    id: 'R-0037',
-    strategy: 'Buy & Hold',
-    period: '2023-01-03 — 2023-12-29',
-    dataVersion: 'moex-v11',
-    status: 'completed',
-    returnPercent: 41.3,
-    launchedAt: '15.10 16:07',
-  },
-];
+const PAGE_SIZE = 20;
+const STRATEGIES: Record<StrategyId, string> = {
+  buy_and_hold: 'Buy & Hold',
+  ma_crossover: 'MA Crossover',
+  mean_reversion: 'Mean Reversion',
+};
 
-const history = runs.map((run) => ({
-  ...run,
-  resultUrl:
-    run.status === 'running'
-      ? generatePath(ROUTES.researchStatus, { id: run.id })
-      : results.some((result) => result.id === run.id)
-        ? generatePath(ROUTES.results, { id: run.id })
-        : undefined,
-}));
+interface HistoryResponse {
+  key: string;
+  runs: RunSummaryResponse[];
+  error: string | null;
+}
+
+function formatDate(value: string) {
+  const [year, month, day] = value.slice(0, 10).split('-');
+  return `${day}.${month}.${year}`;
+}
+
+function formatLaunchedAt(value: string) {
+  return new Date(value).toLocaleString('ru-RU', {
+    timeZone: 'Europe/Moscow',
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function toItem(run: RunSummaryResponse): RunHistoryItem {
+  const percent = run.total_return_pct === null ? null : Number(run.total_return_pct);
+  return {
+    id: run.id,
+    strategy: STRATEGIES[run.strategy_name],
+    period: `${formatDate(run.period_start)} — ${formatDate(run.period_end)}`,
+    dataVersion: run.dataset_version,
+    status: run.status,
+    returnPercent: percent !== null && Number.isFinite(percent) ? percent : null,
+    launchedAt: formatLaunchedAt(run.created_at),
+    resultUrl: generatePath(run.status === 'completed' ? ROUTES.results : ROUTES.researchStatus, {
+      id: run.id,
+    }),
+  };
+}
 
 export function HomePage() {
+  const {
+    datasets,
+    selectedId,
+    status: datasetStatus,
+    error: datasetError,
+    loadDatasets,
+  } = useDatasetStore();
+  const [strategy, setStrategy] = useState<StrategyId | ''>('');
+  const [offset, setOffset] = useState(0);
+  const [retry, setRetry] = useState(0);
+  const [response, setResponse] = useState<HistoryResponse | null>(null);
+  const key = `${strategy}:${offset}:${retry}`;
+  const currentResponse = response?.key === key ? response : null;
+  const runs = currentResponse?.runs ?? [];
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void listRuns({
+      strategyName: strategy || undefined,
+      limit: PAGE_SIZE + 1,
+      offset,
+      signal: controller.signal,
+    })
+      .then((result) => {
+        if (!controller.signal.aborted) setResponse({ key, runs: result, error: null });
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setResponse({
+            key,
+            runs: [],
+            error: error instanceof Error ? error.message : 'Не удалось загрузить историю запусков',
+          });
+        }
+      });
+    return () => controller.abort();
+  }, [key, strategy, offset]);
+
+  const dataset = datasets.find((item) => item.id === selectedId);
+  const datasetLoading = datasetStatus === 'idle' || datasetStatus === 'loading';
+
   return (
     <section className={styles.page}>
       <div>
@@ -86,8 +108,12 @@ export function HomePage() {
       <div className={styles.cardsGrid}>
         <InfoCard
           label="Активная версия данных"
-          value="moex-v12"
-          description="загружена 14.10.2026 · 2020–2024"
+          value={dataset?.version ?? (datasetLoading ? 'Загрузка...' : 'Нет данных')}
+          description={
+            dataset
+              ? `загружена ${formatLaunchedAt(dataset.fetched_at)} · ${dataset.period_start.slice(0, 4)}–${dataset.period_end.slice(0, 4)}`
+              : (datasetError ?? 'Выберите готовую версию данных')
+          }
         />
         <InfoCard
           label="Эталонные стратегии"
@@ -101,7 +127,35 @@ export function HomePage() {
           description="время сессий — московское"
         />
       </div>
-      <RunHistory runs={history} />
+      {datasetStatus === 'error' && (
+        <Button variant="secondary" onClick={() => void loadDatasets()}>
+          Повторить загрузку версий
+        </Button>
+      )}
+      {datasetStatus === 'ready' && !dataset && (
+        <Link className={styles.dataLink} to={ROUTES.data}>
+          Перейти к данным
+        </Link>
+      )}
+      <RunHistory
+        runs={runs.slice(0, PAGE_SIZE).map(toItem)}
+        strategy={strategy ? STRATEGIES[strategy] : ''}
+        strategies={Object.values(STRATEGIES)}
+        onStrategyChange={(value) => {
+          const selected = (Object.keys(STRATEGIES) as StrategyId[]).find(
+            (id) => STRATEGIES[id] === value,
+          );
+          setStrategy(selected ?? '');
+          setOffset(0);
+        }}
+        loading={!currentResponse}
+        error={currentResponse?.error}
+        onRetry={() => setRetry((value) => value + 1)}
+        hasPrevious={offset > 0}
+        hasNext={runs.length > PAGE_SIZE}
+        onPrevious={() => setOffset((value) => Math.max(0, value - PAGE_SIZE))}
+        onNext={() => setOffset((value) => value + PAGE_SIZE)}
+      />
     </section>
   );
 }

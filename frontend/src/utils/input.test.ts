@@ -1,8 +1,8 @@
 import { sanitizeDecimalInput, sanitizeIntegerInput, sanitizeTickersInput } from './input';
 
 describe('input sanitizers', () => {
-  it('keeps only uppercase Latin letters, commas and spaces for tickers', () => {
-    expect(sanitizeTickersInput('sber123!@, gazp9 лукойл')).toBe('SBER, GAZP ');
+  it('keeps uppercase Latin letters, digits, commas and spaces for tickers', () => {
+    expect(sanitizeTickersInput('sber123!@, gazp9 лукойл')).toBe('SBER123, GAZP9 ');
   });
 
   it('keeps only digits for integers', () => {

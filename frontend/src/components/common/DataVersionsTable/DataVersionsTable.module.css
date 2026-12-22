@@ -107,6 +107,12 @@
   color: var(--color-primary-hover);
 }
 
+.select:disabled {
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+  text-decoration: none;
+}
+
 .select:focus-visible {
   outline: 3px solid var(--color-primary);
   outline-offset: 2px;

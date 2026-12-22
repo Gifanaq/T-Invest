@@ -5,12 +5,13 @@ import { generatePath, useNavigate } from 'react-router';
 import { PassportPreview } from '@/components/common/PassportPreview';
 import { StrategyParams } from '@/components/common/StrategyParams';
 import { StrategySelector } from '@/components/common/StrategySelector';
+import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { DateInput } from '@/components/ui/DateInput';
 import { Select } from '@/components/ui/Select';
 import { TextField } from '@/components/ui/TextField';
 import { ROUTES } from '@/config/routes';
-import { mockDataVersions } from '@/mocks';
+import { useDatasetStore } from '@/stores';
 import type { ResearchFormValues, StressScenarioType } from '@/types';
 import {
   cn,
@@ -20,6 +21,7 @@ import {
   sanitizeIntegerInput,
   sanitizeTickersInput,
   saveResearchRun,
+  toDataVersion,
 } from '@/utils';
 
 import styles from './ResearchPage.module.css';
@@ -34,23 +36,82 @@ import {
   validateResearchForm,
 } from './validation';
 
-const DEFAULT_VERSION =
-  mockDataVersions.find((version) => version.isActive)?.id ?? mockDataVersions[0]?.id ?? '';
+function fitDateRange(values: ResearchFormValues, from: string, to: string) {
+  const dateFrom = values.dateFrom < from || values.dateFrom > to ? from : values.dateFrom;
+  const dateTo = values.dateTo > to || values.dateTo < from ? to : values.dateTo;
+  return dateFrom < dateTo ? { dateFrom, dateTo } : { dateFrom: from, dateTo: to };
+}
 
 export function ResearchPage() {
   const navigate = useNavigate();
-  const [values, setValues] = useState<ResearchFormValues>(() =>
-    createDefaultResearchValues(DEFAULT_VERSION),
+  const {
+    datasets,
+    selectedId,
+    securities,
+    status,
+    error,
+    securitiesStatus,
+    securitiesError,
+    selectDataset,
+    loadDatasets,
+    loadSecurities,
+  } = useDatasetStore();
+  const versions = useMemo(
+    () =>
+      datasets
+        .filter((dataset) => dataset.status === 'ready')
+        .map((dataset) => toDataVersion(dataset, selectedId)),
+    [datasets, selectedId],
   );
+  const selectedVersion = versions.find((version) => version.id === selectedId);
+  const availableTickers = useMemo(
+    () =>
+      securities
+        .filter((security) => security.is_tradable && security.ticker !== 'IMOEX')
+        .map((security) => security.ticker),
+    [securities],
+  );
+  const [draft, setValues] = useState<ResearchFormValues>(() => {
+    const defaults = createDefaultResearchValues(selectedId ?? '');
+    return selectedVersion
+      ? {
+          ...defaults,
+          ...fitDateRange(defaults, selectedVersion.periodFrom, selectedVersion.periodTo),
+        }
+      : defaults;
+  });
   const [submitted, setSubmitted] = useState(false);
+  const selectedName = selectedVersion?.name;
+  const periodMin = selectedVersion?.periodFrom ?? RESEARCH_PERIOD_MIN;
+  const periodMax = selectedVersion?.periodTo ?? RESEARCH_PERIOD_MAX;
+  const ready =
+    status === 'ready' &&
+    !!selectedVersion &&
+    securitiesStatus === 'ready' &&
+    availableTickers.length > 0;
+  const values = useMemo(
+    () => ({ ...draft, dataVersionId: selectedId ?? '' }),
+    [draft, selectedId],
+  );
+
+  if (selectedVersion && draft.dataVersionId !== selectedVersion.id) {
+    setValues({
+      ...draft,
+      ...fitDateRange(draft, periodMin, periodMax),
+      dataVersionId: selectedVersion.id,
+    });
+  }
 
   const errors = useMemo(
-    () => (submitted ? validateResearchForm(values, mockDataVersions) : {}),
-    [submitted, values],
+    () => (submitted ? validateResearchForm(values, versions, availableTickers) : {}),
+    [submitted, values, versions, availableTickers],
   );
   const errorCount = Object.keys(errors).length;
 
-  const passportFields = useMemo(() => buildPassportFields(values), [values]);
+  const passportFields = useMemo(
+    () => buildPassportFields(values, selectedName),
+    [values, selectedName],
+  );
 
   const updateField = <K extends keyof ResearchFormValues>(
     field: K,
@@ -63,7 +124,8 @@ export function ResearchPage() {
     event.preventDefault();
     setSubmitted(true);
 
-    const validationErrors = validateResearchForm(values, mockDataVersions);
+    if (!ready) return;
+    const validationErrors = validateResearchForm(values, versions, availableTickers);
     if (Object.keys(validationErrors).length > 0) {
       return;
     }
@@ -83,6 +145,9 @@ export function ResearchPage() {
         <p className={styles.subtitle}>
           Все параметры попадут в паспорт запуска — повтор с ним даст идентичный результат
         </p>
+        <p className={styles.subtitle}>
+          Запуск расчёта пока демонстрационный. Выбор версий и инструментов работает с API.
+        </p>
       </header>
 
       <form className={styles.layout} onSubmit={handleSubmit} noValidate>
@@ -97,6 +162,24 @@ export function ResearchPage() {
           </Card>
 
           <Card as="section" heading="02 Данные и период" className={styles.sectionCard}>
+            {(status === 'idle' || status === 'loading') && (
+              <p role="status" className={styles.disabledHint}>
+                Загрузка версий данных...
+              </p>
+            )}
+            {status === 'error' && (
+              <div role="alert" className={styles.fieldGroup}>
+                <p className={styles.fieldError}>{error}</p>
+                <Button variant="secondary" onClick={() => void loadDatasets()}>
+                  Повторить
+                </Button>
+              </div>
+            )}
+            {status === 'ready' && versions.length === 0 && (
+              <p className={styles.disabledHint}>
+                Нет готовых версий данных. Подготовьте версию на сервере.
+              </p>
+            )}
             <div className={styles.gridTwo}>
               <div className={styles.fieldGroup}>
                 <label htmlFor="data-version-select" className={styles.fieldLabel}>
@@ -106,9 +189,11 @@ export function ResearchPage() {
                   id="data-version-select"
                   className={styles.select}
                   value={values.dataVersionId}
-                  onChange={(event) => updateField('dataVersionId', event.target.value)}
+                  disabled={status !== 'ready' || versions.length === 0}
+                  onChange={(event) => selectDataset(event.target.value)}
                 >
-                  {mockDataVersions.map((version) => (
+                  {!selectedVersion && <option value="">Нет готовых версий</option>}
+                  {versions.map((version) => (
                     <option key={version.id} value={version.id}>
                       {version.name}
                     </option>
@@ -124,7 +209,14 @@ export function ResearchPage() {
                 placeholder="SBER, GAZP, LKOH"
                 autoComplete="off"
                 spellCheck={false}
-                hint="До 20 тикеров"
+                hint={
+                  securitiesStatus === 'ready'
+                    ? availableTickers.length
+                      ? `Доступны: ${availableTickers.join(', ')}`
+                      : 'Нет торгуемых инструментов'
+                    : 'Загрузка инструментов...'
+                }
+                disabled={!ready}
                 value={values.instruments}
                 onChange={(event) =>
                   updateField('instruments', sanitizeTickersInput(event.target.value))
@@ -134,8 +226,8 @@ export function ResearchPage() {
 
               <DateInput
                 label="Начало периода"
-                min={RESEARCH_PERIOD_MIN}
-                max={RESEARCH_PERIOD_MAX}
+                min={periodMin}
+                max={periodMax}
                 value={values.dateFrom}
                 onChange={(value) => updateField('dateFrom', value)}
                 error={errors.dateFrom}
@@ -143,13 +235,21 @@ export function ResearchPage() {
 
               <DateInput
                 label="Конец периода"
-                min={RESEARCH_PERIOD_MIN}
-                max={RESEARCH_PERIOD_MAX}
+                min={periodMin}
+                max={periodMax}
                 value={values.dateTo}
                 onChange={(value) => updateField('dateTo', value)}
                 error={errors.dateTo}
               />
             </div>
+            {securitiesStatus === 'error' && (
+              <div role="alert" className={styles.fieldGroup}>
+                <p className={styles.fieldError}>{securitiesError}</p>
+                <Button variant="secondary" onClick={() => void loadSecurities()}>
+                  Повторить загрузку инструментов
+                </Button>
+              </div>
+            )}
           </Card>
 
           <Card as="section" heading="03 Капитал и издержки" className={styles.sectionCard}>
@@ -350,6 +450,7 @@ export function ResearchPage() {
           seedError={errors.seed}
           onSeedChange={(seed) => updateField('seed', seed)}
           formError={errorCount > 0 ? `Проверьте заполнение полей (${errorCount})` : undefined}
+          disabled={!ready}
         />
       </form>
     </section>

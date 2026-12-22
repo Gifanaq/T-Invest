@@ -1,27 +1,15 @@
-import { useState } from 'react';
-
 import { DataLoadForm } from '@/components/common/DataLoadForm';
-import { DataLoadProgress } from '@/components/common/DataLoadProgress';
 import { DataVersionsTable } from '@/components/common/DataVersionsTable';
-import type { DataLoadParams, DataVersion } from '@/types';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { useDatasetStore } from '@/stores';
+import { toDataVersion } from '@/utils';
 
 import styles from './DataPage.module.css';
-import { mockDataLoad, mockDataVersions } from '@/mocks';
 
 export function DataPage() {
-  const [versions, setVersions] = useState<DataVersion[]>(mockDataVersions);
-
-  const handleLoad = (params: DataLoadParams) => {
-    // TODO(API): запустить загрузку версии, затем показывать прогресс из ответа или опроса.
-    console.log('load data version', params);
-  };
-
-  const handleSelect = (versionId: string) => {
-    // TODO(API): сделать версию активной на бэкенде и обновить список.
-    setVersions((current) =>
-      current.map((version) => ({ ...version, isActive: version.id === versionId })),
-    );
-  };
+  const { datasets, selectedId, status, error, loadDatasets, selectDataset } = useDatasetStore();
+  const versions = datasets.map((dataset) => toDataVersion(dataset, selectedId));
 
   return (
     <section>
@@ -34,10 +22,32 @@ export function DataPage() {
       </header>
 
       <div className={styles.layout}>
-        <DataLoadForm onSubmit={handleLoad}>
-          <DataLoadProgress {...mockDataLoad} />
+        <DataLoadForm onSubmit={() => {}} disabled>
+          <p className={styles.notice}>
+            Загрузка новых версий из интерфейса пока недоступна. Версии подготавливаются на сервере.
+          </p>
         </DataLoadForm>
-        <DataVersionsTable versions={versions} onSelect={handleSelect} />
+        {status === 'idle' || status === 'loading' ? (
+          <Card className={styles.stateCard}>
+            <p role="status">Загрузка списка версий...</p>
+          </Card>
+        ) : status === 'error' ? (
+          <Card className={styles.stateCard}>
+            <p role="alert" className={styles.error}>
+              {error}
+            </p>
+            <Button variant="secondary" onClick={() => void loadDatasets()}>
+              Повторить
+            </Button>
+          </Card>
+        ) : (
+          <div className={styles.versions}>
+            <DataVersionsTable versions={versions} onSelect={selectDataset} />
+            <Button variant="secondary" onClick={() => void loadDatasets()}>
+              Обновить список
+            </Button>
+          </div>
+        )}
       </div>
     </section>
   );

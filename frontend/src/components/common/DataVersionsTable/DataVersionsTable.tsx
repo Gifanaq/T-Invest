@@ -48,6 +48,14 @@ export function DataVersionsTable({ versions, onSelect, className }: DataVersion
                     <div className={styles.versionCell}>
                       <span>{version.name}</span>
                       {version.isActive && <span className={styles.badge}>активная</span>}
+                      {version.status === 'downloading' && (
+                        <span className={styles.muted}>Загружается</span>
+                      )}
+                      {version.status === 'failed' && (
+                        <span className={styles.muted} title={version.error ?? undefined}>
+                          Ошибка загрузки
+                        </span>
+                      )}
                     </div>
                   </th>
                   <td className={cn(styles.muted, styles.wrap)}>
@@ -60,6 +68,7 @@ export function DataVersionsTable({ versions, onSelect, className }: DataVersion
                     <button
                       type="button"
                       className={styles.select}
+                      disabled={version.status !== undefined && version.status !== 'ready'}
                       aria-label={`Выбрать версию ${version.name}`}
                       onClick={() => onSelect(version.id)}
                     >

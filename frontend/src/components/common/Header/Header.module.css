@@ -48,6 +48,36 @@
   white-space: nowrap;
 }
 
+.account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  max-width: 100%;
+  margin-left: auto;
+  font-size: 0.6875rem;
+}
+
+.login {
+  max-width: 10rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text-muted);
+}
+
+.logout {
+  font-size: inherit;
+}
+
+.accountError {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--color-danger);
+  overflow-wrap: anywhere;
+}
+
 .link:hover {
   color: var(--color-primary-hover);
 }

@@ -1,7 +1,10 @@
-import { Link, NavLink } from 'react-router';
+import { useState } from 'react';
+import { Link, NavLink, useNavigate } from 'react-router';
 
+import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { ROUTES } from '@/config/routes';
+import { useAuth } from '@/hooks';
 
 import styles from './Header.module.css';
 
@@ -13,6 +16,25 @@ const navigation = [
 ] as const;
 
 export function Header() {
+  const { user, logout, error } = useAuth();
+  const navigate = useNavigate();
+  const [leaving, setLeaving] = useState(false);
+  const [logoutFailed, setLogoutFailed] = useState(false);
+
+  const handleLogout = async () => {
+    if (leaving) return;
+    setLeaving(true);
+    setLogoutFailed(false);
+    try {
+      await logout();
+      void navigate(ROUTES.login, { replace: true });
+    } catch {
+      setLogoutFailed(true);
+    } finally {
+      setLeaving(false);
+    }
+  };
+
   return (
     <header className={styles.header}>
       <div className={styles.inner}>
@@ -33,6 +55,26 @@ export function Header() {
             </NavLink>
           ))}
         </nav>
+        {user && (
+          <div className={styles.account}>
+            <span className={styles.login} title={user.login}>
+              {user.login}
+            </span>
+            <Button
+              variant="secondary"
+              onClick={() => void handleLogout()}
+              disabled={leaving}
+              className={styles.logout}
+            >
+              {leaving ? 'Выход...' : 'Выйти'}
+            </Button>
+            {logoutFailed && (
+              <p role="alert" className={styles.accountError}>
+                {error ?? 'Не удалось выйти. Попробуйте ещё раз.'}
+              </p>
+            )}
+          </div>
+        )}
       </div>
     </header>
   );

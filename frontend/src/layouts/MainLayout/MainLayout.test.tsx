@@ -3,6 +3,10 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 
 import { MainLayout } from './MainLayout';
 
+vi.mock('@/hooks', () => ({
+  useAuth: () => ({ user: null, logout: vi.fn(), error: null }),
+}));
+
 describe('MainLayout', () => {
   it('renders header, footer and the nested route', () => {
     const router = createMemoryRouter([

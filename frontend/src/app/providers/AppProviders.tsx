@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 
+import { AuthProvider } from './AuthProvider';
+
 interface AppProvidersProps {
   children: ReactNode;
 }
 
-// Global providers (theme, query client, auth, etc.) are added here.
 export function AppProviders({ children }: AppProvidersProps) {
-  return <>{children}</>;
+  return <AuthProvider>{children}</AuthProvider>;
 }

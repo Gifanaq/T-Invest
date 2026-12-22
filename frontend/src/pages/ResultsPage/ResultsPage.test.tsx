@@ -1,15 +1,13 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider, MemoryRouter, Routes, Route } from 'react-router';
 import { ROUTES } from '@/config/routes';
-import { HomePage } from '@/pages/HomePage';
 import * as utils from '@/utils';
 import { ResultsPage } from './ResultsPage';
 
-function open(path = '/') {
+function open(path: string) {
   render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
-        <Route path="/" element={<HomePage />} />
         <Route path={ROUTES.results} element={<ResultsPage />} />
       </Routes>
     </MemoryRouter>,
@@ -20,9 +18,8 @@ it.each([
   ['R-0041', 'Buy & Hold', '6 из 7', 'Прибыль +124 700,00 ₽'],
   ['R-0038', 'MA Crossover 20/50', '6 из 24', 'Прибыль +59 100,00 ₽'],
   ['R-0040', 'Mean Reversion 20 дн. · 2σ', '6 из 16', 'Прибыль +26 400,00 ₽'],
-])('opens %s from the dashboard', async (id, title, count, profit) => {
-  open();
-  fireEvent.click(screen.getByRole('link', { name: 'Открыть ' + id }));
+])('renders demo report %s at its route', async (id, title, count, profit) => {
+  open('/results/' + id);
   expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument();
   expect(screen.getByText(profit)).toBeInTheDocument();
   expect(screen.getByText(count)).toBeInTheDocument();

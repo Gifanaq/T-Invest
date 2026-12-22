@@ -3,6 +3,14 @@ import type { ResearchRunConfig, ResearchRunState } from '@/types';
 
 const STORAGE_KEY = 'pixeltrader.researchRuns';
 
+export function clearResearchRuns(): void {
+  try {
+    window.sessionStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Storage can be unavailable in privacy mode.
+  }
+}
+
 function readStoredRuns(): ResearchRunState[] {
   try {
     const raw = window.sessionStorage.getItem(STORAGE_KEY);

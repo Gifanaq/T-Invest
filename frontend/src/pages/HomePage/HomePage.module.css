@@ -17,6 +17,11 @@
   font-size: 0.8125rem;
 }
 
+.dataLink {
+  color: var(--color-primary);
+  font-size: 0.75rem;
+}
+
 .cardsGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
