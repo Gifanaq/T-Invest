@@ -4,4 +4,5 @@ export const ROUTES = {
   data: '/data',
   calendar: '/calendar',
   research: '/research',
+  researchStatus: '/research/:id',
 } as const;

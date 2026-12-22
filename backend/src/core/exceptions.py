@@ -45,6 +45,23 @@ class ErrorMessage(StrEnum):
     BENCHMARK_BARS_NOT_SORTED = (
         "benchmark_bars must be sorted by end in ascending order"
     )
+    DATASET_FILES_EMPTY = "csv_filenames must not be empty"
+    DATASET_DIRECTORY_NOT_FOUND = (
+        "Dataset directory does not exist or is not a directory: {path}"
+    )
+    DATASET_FILE_NOT_FOUND = "Dataset file does not exist or is not a file: {path}"
+    CSV_FILE_EMPTY = "CSV file is empty: {path}"
+    CSV_REQUIRED_COLUMNS_MISSING = (
+        "CSV file is missing required columns: {path} ({columns})"
+    )
+    CSV_ROW_INVALID = "CSV row contains invalid or missing values: {path} ({detail})"
+    CSV_TIMESTAMP_NOT_TIMEZONE_AWARE = "CSV timestamps must include a timezone: {path}"
+    DUPLICATE_CANDLE_END = "Ticker contains candles with duplicate end times: {ticker}"
+    PIT_CURRENT_TIME_NOT_SET = "PIT data is unavailable before iteration starts"
+    PIT_AS_OF_AFTER_CURRENT_TIME = "as_of must not be later than current_time"
+    PIT_TIMESTAMP_NOT_TIMEZONE_AWARE = "PIT timestamps must include a timezone"
+    PIT_PERIOD_START_AFTER_END = "period_start must not be later than period_end"
+    BAR_LIMIT_NEGATIVE = "limit must not be negative"
 
 
 class AppError(Exception):
@@ -81,6 +98,14 @@ class MarketDataError(AppError):
 
 class MoexIssError(MarketDataError):
     error_code: ClassVar[str] = "MOEX_ISS_ERROR"
+
+
+class MarketDataFileNotFoundError(MarketDataError):
+    error_code: ClassVar[str] = "MARKET_DATA_FILE_NOT_FOUND"
+
+
+class PITViolationError(DomainError):
+    error_code: ClassVar[str] = "PIT_VIOLATION"
 
 
 class UnauthorizedError(DomainError):

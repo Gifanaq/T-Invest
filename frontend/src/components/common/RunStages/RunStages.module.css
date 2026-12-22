@@ -1,0 +1,94 @@
+.card h2 {
+  color: var(--color-text-bright);
+  font-size: 0.875rem;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.left {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3-5);
+  min-width: 0;
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-md);
+}
+
+.icon_done {
+  border: 2px solid var(--color-success-border);
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.icon_active {
+  border: 2px solid var(--color-border-strong);
+  background: var(--color-black);
+}
+
+.activeDot {
+  width: 8px;
+  height: 8px;
+  background: var(--color-primary);
+}
+
+.icon_pending {
+  border: 2px dashed var(--color-border-strong);
+  background: transparent;
+}
+
+.icon_failed {
+  border: 2px solid var(--color-danger-border);
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.done .label,
+.active .label {
+  color: var(--color-text-bright);
+}
+
+.pending .label {
+  color: var(--color-text-muted);
+}
+
+.failed .label {
+  color: var(--color-danger);
+}
+
+.detail {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+.active .detail {
+  color: var(--color-text-bright);
+}
+
+.failed .detail {
+  color: var(--color-danger);
+}

@@ -66,9 +66,12 @@ const runs: RunHistoryItem[] = [
 
 const history = runs.map((run) => ({
   ...run,
-  resultUrl: results.some((result) => result.id === run.id)
-    ? generatePath(ROUTES.results, { id: run.id })
-    : undefined,
+  resultUrl:
+    run.status === 'running'
+      ? generatePath(ROUTES.researchStatus, { id: run.id })
+      : results.some((result) => result.id === run.id)
+        ? generatePath(ROUTES.results, { id: run.id })
+        : undefined,
 }));
 
 export function HomePage() {

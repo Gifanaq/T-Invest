@@ -3,7 +3,7 @@ import type { DataSource } from '@/types';
 export const PERIOD_MIN = '2020-01-01';
 export const PERIOD_MAX = '2024-12-31';
 
-const TICKER_PATTERN = /^[A-Z0-9]{1,12}$/;
+const TICKER_PATTERN = /^[A-Z]{1,12}$/;
 
 export interface LoadFormValues {
   source: DataSource;

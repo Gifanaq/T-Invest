@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import type { SubmitEvent } from 'react';
+import type { SubmitEvent, ReactNode } from 'react';
 
 import { Button } from '@/components/ui/Button';
 import { RadioCardGroup } from '@/components/ui/RadioCardGroup';
 import { TextField } from '@/components/ui/TextField';
 import type { DataLoadParams } from '@/types';
-import { cn } from '@/utils';
+import { cn, sanitizeTickersInput } from '@/utils';
 
 import styles from './DataLoadForm.module.css';
 import {
@@ -28,6 +28,8 @@ interface DataLoadFormProps {
   /** Ошибка от сервера, например «тикер не найден». */
   error?: string;
   className?: string;
+  /** Блок под кнопкой, например индикатор прогресса загрузки. */
+  children?: ReactNode;
 }
 
 export function DataLoadForm({
@@ -36,6 +38,7 @@ export function DataLoadForm({
   disabled = false,
   error,
   className,
+  children,
 }: DataLoadFormProps) {
   const [values, setValues] = useState<LoadFormValues>({ ...DEFAULT_VALUES, ...initialValues });
   const [submitted, setSubmitted] = useState(false);
@@ -79,7 +82,7 @@ export function DataLoadForm({
         autoComplete="off"
         spellCheck={false}
         value={values.instruments}
-        onChange={(event) => update('instruments', event.target.value)}
+        onChange={(event) => update('instruments', sanitizeTickersInput(event.target.value))}
         error={errors.instruments}
         disabled={disabled}
       />
@@ -114,6 +117,7 @@ export function DataLoadForm({
       <Button type="submit" className={styles.submit} disabled={disabled}>
         Загрузить версию
       </Button>
+      {children}
     </form>
   );
 }

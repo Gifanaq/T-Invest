@@ -1,0 +1,1 @@
+export { DataVersionsTable } from './DataVersionsTable';
