@@ -8,6 +8,7 @@ from src.application.services.execution import (
     PendingOrder,
     PortfolioExecutionEngine,
 )
+from src.application.services.metrics import calculate_run_metrics
 
 __all__ = [
     "ExecutedTrade",
@@ -16,4 +17,5 @@ __all__ = [
     "PendingOrder",
     "PortfolioExecutionEngine",
     "calculate_benchmark_series",
+    "calculate_run_metrics",
 ]
