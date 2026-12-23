@@ -30,18 +30,24 @@ const multiplyDecimals = (left: string, right: string) => {
   return scale ? `${product.slice(0, -scale)}.${product.slice(-scale)}` : product;
 };
 
-export function toResult(run: RunDetailResponse, datasetName?: string): Result | null {
+export function toResult(
+  run: RunDetailResponse,
+  datasetName?: string,
+  timeframe?: string,
+): Result | null {
   if (!run.report_data) return null;
   const config = run.passport_config;
   const strategy = config.strategy;
+  const unit = timeframe === '60' ? 'ч' : timeframe === '1' ? 'мин' : 'дн.';
+  const intraday = timeframe === '60' || timeframe === '1';
   const costs = config.execution_costs;
   const stress = config.stress_scenario;
   const title =
     strategy.name === 'buy_and_hold'
       ? 'Buy & Hold'
       : strategy.name === 'ma_crossover'
-        ? `MA Crossover ${strategy.fast_window}/${strategy.slow_window}`
-        : `Mean Reversion ${strategy.window} дн. · ${decimal(strategy.z_score_threshold)}σ`;
+        ? `MA Crossover ${strategy.fast_window}/${strategy.slow_window}${intraday ? ' ' + unit : ''}`
+        : `Mean Reversion ${strategy.window} ${unit} · ${decimal(strategy.z_score_threshold)}σ`;
   const period = formatResearchPeriod(config.period_start, config.period_end);
   const trades = run.report_data.trades.map((trade) => ({
     timestamp: trade.timestamp,
@@ -69,6 +75,7 @@ export function toResult(run: RunDetailResponse, datasetName?: string): Result |
   }));
   return {
     id: run.id,
+    timeframe,
     finished: run.finished_at ? formatLoadedAt(run.finished_at) + ' МСК' : '—',
     title,
     instruments: run.tickers.join(', '),
@@ -82,12 +89,15 @@ export function toResult(run: RunDetailResponse, datasetName?: string): Result |
         ? [{ label: 'Доля капитала', value: decimal(strategy.allocation_pct) + '%' }]
         : []),
       { label: 'Версия данных', value: datasetName || config.dataset_version },
+      ...(timeframe
+        ? [{ label: 'Свечи', value: timeframe === '24' ? '1 день' : '1 ' + unit }]
+        : []),
       { label: 'Тикеры', value: config.tickers.join(', ') },
       { label: 'Период', value: period },
       { label: 'Капитал', value: decimal(config.initial_capital) + ' ₽' },
       { label: 'Комиссия', value: decimal(costs.commission_pct) + '%' },
       { label: 'Проскальзывание', value: decimal(costs.slippage_pct) + '%' },
-      { label: 'Задержка', value: costs.execution_delay_bars + ' торг. дн.' },
+      { label: 'Задержка, баров', value: String(costs.execution_delay_bars) },
       { label: 'Лимит объёма', value: percentFromFraction(costs.max_volume_share) + '%' },
       {
         label: 'Стресс',

@@ -28,10 +28,13 @@ export function ResultsPage() {
 function ReportLoader({ id }: { id: string }) {
   const [attempt, setAttempt] = useState(0);
   const [run, setRun] = useState<RunDetailResponse | null>(null);
-  const datasetName = useDatasetStore(
-    (state) => state.datasets.find((item) => item.id === run?.passport_config.dataset_id)?.name,
+  const dataset = useDatasetStore((state) =>
+    state.datasets.find((item) => item.id === run?.passport_config.dataset_id),
   );
-  const result = useMemo(() => (run ? toResult(run, datasetName) : null), [run, datasetName]);
+  const result = useMemo(
+    () => (run ? toResult(run, dataset?.name, dataset?.timeframe) : null),
+    [run, dataset],
+  );
   const [error, setError] = useState('');
   const [showStatus, setShowStatus] = useState(false);
 

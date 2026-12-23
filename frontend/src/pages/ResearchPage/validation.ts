@@ -160,6 +160,7 @@ export function validateResearchForm(
   values: ResearchFormValues,
   versions: readonly DataVersion[],
   availableTickers?: readonly string[],
+  timeframe = '24',
 ): ResearchFormErrors {
   const errors: ResearchFormErrors = {};
 
@@ -179,7 +180,7 @@ export function validateResearchForm(
       const calendarDays = Math.floor((toMs - fromMs) / 86_400_000) + 1;
       if (calendarDays < RESEARCH_LIMITS.minPeriodDays) {
         errors.dateTo = `Минимум ${RESEARCH_LIMITS.minPeriodDays} дня`;
-      } else {
+      } else if (timeframe === '24') {
         periodTradingDays = estimateTradingDays(values.dateFrom, values.dateTo);
       }
     }
@@ -388,16 +389,19 @@ export function validateResearchForm(
 export function buildPassportFields(
   values: ResearchFormValues,
   datasetName?: string,
+  timeframe = '24',
 ): PassportField[] {
   const capital = parseLocaleNumber(values.initialCapital);
   const capitalLabel = Number.isFinite(capital) && capital > 0 ? formatRuCurrency(capital) : '—';
   const tickers = parseTickers(values.instruments);
+  const windowUnit = timeframe === '60' ? 'ч' : timeframe === '1' ? 'мин' : 'д';
+  const maUnit = timeframe === '24' ? '' : ` ${windowUnit}`;
 
   const strategyValue =
     values.strategy === 'ma_crossover'
-      ? `MA Crossover (${values.shortMa.trim() || '—'}/${values.longMa.trim() || '—'})`
+      ? `MA Crossover (${values.shortMa.trim() || '—'}/${values.longMa.trim() || '—'}${maUnit})`
       : values.strategy === 'mean_reversion'
-        ? `Mean Reversion (${values.meanWindow.trim() || '—'}д, ${values.deviationThreshold.trim() || '—'}σ)`
+        ? `Mean Reversion (${values.meanWindow.trim() || '—'}${windowUnit}, ${values.deviationThreshold.trim() || '—'}σ)`
         : 'Buy & Hold';
 
   const fields: PassportField[] = [

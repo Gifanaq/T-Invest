@@ -54,6 +54,15 @@ export function DataVersionsTable({ versions, onSelect, className }: DataVersion
                       <th scope="row">
                         <div className={styles.versionCell}>
                           <span>{version.name.replace(/,\s*/g, ', ')}</span>
+                          {version.timeframe && (
+                            <span className={styles.muted}>
+                              {version.timeframe === '24'
+                                ? '1 день'
+                                : version.timeframe === '60'
+                                  ? '1 час'
+                                  : version.timeframe + ' мин'}
+                            </span>
+                          )}
                           {version.status === 'downloading' && (
                             <span className={styles.muted}>Загружается</span>
                           )}

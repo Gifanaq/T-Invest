@@ -1,6 +1,6 @@
 import { chartScale } from '@/utils/chartScale';
 import type { Result } from '@/types';
-import { DAY } from '@/utils';
+import { chartStep } from '@/utils/chart';
 
 const indicators = [
   ['mean', 'Скользящая средняя', 'var(--color-primary)'],
@@ -32,7 +32,7 @@ export function prepareSignals(result: Result, ticker: string) {
   const strategy = result.raw.passport_config.strategy;
   const threshold = strategy.name === 'mean_reversion' ? Number(strategy.z_score_threshold) : 0;
   const hasScore = data.some((p) => numeric(p.row.z_score) !== null);
-  return { data, start, end, trades, available, threshold, hasScore };
+  return { data, start, end, trades, available, threshold, hasScore, step: chartStep(result) };
 }
 
 export function buildSignals(
@@ -43,7 +43,7 @@ export function buildSignals(
   showTrades: boolean,
 ) {
   const { data, start, end, trades, available, threshold, hasScore } = source;
-  const total = Math.max(DAY, end - start);
+  const total = Math.max(source.step, end - start);
   const x = (time: number) => (1000 * (time - start)) / total;
   const visible = data.filter((p) => p.time >= first && p.time <= last);
   // A line crossing a window edge can be visible even between trading sessions.

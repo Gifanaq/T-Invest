@@ -54,7 +54,7 @@ describe('HomePage', () => {
   it('filters on the server and resets the page offset', async () => {
     vi.mocked(listRuns)
       .mockResolvedValueOnce(
-        Array.from({ length: 21 }, (_, index) => makeRun({ id: `run-${index}` })),
+        Array.from({ length: 6 }, (_, index) => makeRun({ id: `run-${index}` })),
       )
       .mockResolvedValueOnce([makeRun()])
       .mockResolvedValueOnce([]);
@@ -66,7 +66,7 @@ describe('HomePage', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Далее' })).toBeEnabled());
     await userEvent.click(screen.getByRole('button', { name: 'Далее' }));
     await waitFor(() =>
-      expect(listRuns).toHaveBeenLastCalledWith(expect.objectContaining({ offset: 20 })),
+      expect(listRuns).toHaveBeenLastCalledWith(expect.objectContaining({ offset: 5, limit: 6 })),
     );
     await userEvent.selectOptions(
       screen.getByRole('combobox', { name: 'Стратегия' }),

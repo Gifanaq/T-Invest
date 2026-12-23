@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { ChartNavigation } from '@/components/common/ChartNavigation';
 import { TradeMarkers } from '@/components/common/TradeMarkers';
 import { useChartWindow } from '@/hooks';
-import { DAY, dateFormat, cn } from '@/utils';
+import { DAY, cn } from '@/utils';
 import { groupDigits } from '@/utils/groupDigits';
 import { buildSignals, numeric, prepareSignals } from './buildSignals';
 import plot from '../ChartPlot.module.css';
@@ -209,7 +209,8 @@ function SignalPlot({
                     className={plot.tooltip}
                     style={{ top: 6, [(cursor ?? 0) > 0.5 ? 'left' : 'right']: 6 }}
                   >
-                    {dateFormat.format(sample.time)}
+                    {chart.formatTimestamp(sample.time)}
+                    {chart.intraday ? ' МСК' : ''}
                     {[...lines, ...(score ? [{ name: 'z_score', label: 'Z-score' }] : [])].map(
                       ({ name, label }) => {
                         const v = numeric(sample.row[name]);

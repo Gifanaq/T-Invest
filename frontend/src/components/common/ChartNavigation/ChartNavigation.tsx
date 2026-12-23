@@ -1,6 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { useChartWindow } from '@/hooks';
-import { MIN_DAYS } from '@/utils';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { PixelIcon } from '@/components/ui/PixelIcon';
 import s from './ChartNavigation.module.css';
@@ -32,7 +31,7 @@ export function ChartNavigation({
         <button
           type="button"
           aria-label="Приблизить"
-          disabled={span <= MIN_DAYS}
+          disabled={span <= window.minSpan}
           onClick={() => zoom(1 / 1.5)}
         >
           <PixelIcon name="zoomIn" />
@@ -68,6 +67,7 @@ export function ChartNavigation({
               aria-valuetext={range}
               min={0}
               max={limit}
+              step={window.step}
               value={position}
               onChange={(event) => move(event.target.valueAsNumber)}
             />

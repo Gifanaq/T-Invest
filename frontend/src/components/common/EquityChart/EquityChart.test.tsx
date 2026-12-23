@@ -20,6 +20,22 @@ const renderChart = (equityCurve = result.equityCurve) =>
     />,
   );
 
+it('zooms hourly candles to one bar and shows Moscow time', () => {
+  const point = result.equityCurve[0];
+  if (!point) throw new Error('Missing fixture');
+  renderChart(
+    ['07', '08', '09'].map((hour) => ({
+      ...point,
+      timestamp: `2023-12-27T${hour}:59:59Z`,
+    })),
+  );
+  const zoom = screen.getByRole('button', { name: 'Приблизить' });
+  expect(zoom).toBeEnabled();
+  fireEvent.click(zoom);
+  expect(zoom).toBeDisabled();
+  expect(screen.getByText(/11:59.*МСК/)).toBeInTheDocument();
+});
+
 it('rescales the visible steps without pinning the axis to the initial capital', () => {
   const point = result.equityCurve[0];
   if (!point) throw new Error('Missing fixture');

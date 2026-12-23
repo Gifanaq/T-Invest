@@ -74,6 +74,36 @@ it('anchors executed signals at their execution price and reports hover', () => 
   expect(onHover).toHaveBeenLastCalledWith(null);
 });
 
+it.each([true, false])(
+  'splits nearby trades on zoom and regroups on reset (signals: %s)',
+  (executionPrice) => {
+    const trade = result.trades[0];
+    if (!trade) throw new Error('Missing fixture trade');
+    const first = Date.parse(trade.timestamp);
+    const later = { ...trade, timestamp: new Date(first + 86400000).toISOString() };
+    const trades = [trade, later, { ...later, side: 'Продажа' }];
+    const chart = (span: number) => (
+      <TradeMarkers
+        result={result}
+        trades={trades}
+        first={first}
+        span={span}
+        scale={() => 150}
+        active={null}
+        executionPrice={executionPrice}
+        onSelect={vi.fn()}
+      />
+    );
+    const { rerender } = render(chart(20));
+    expect(screen.getAllByRole('button')).toHaveLength(2);
+    expect(screen.getByRole('button', { name: /Выбрать сделку: 2/ })).toBeInTheDocument();
+    rerender(chart(7));
+    expect(screen.getAllByRole('button')).toHaveLength(3);
+    rerender(chart(20));
+    expect(screen.getAllByRole('button')).toHaveLength(2);
+  },
+);
+
 it('opens grouped trades as individual choices and dismisses the chooser', () => {
   const firstTrade = result.trades[0];
   if (!firstTrade) throw new Error('Missing fixture trade');

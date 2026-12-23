@@ -34,7 +34,7 @@ function initialLogin(state: unknown): string {
 function validateCredentials(login: string, password: string): FieldErrors {
   const errors: FieldErrors = {};
   if (!/^[a-z0-9_.-]{3,50}$/.test(login)) {
-    errors.login = '3–50 символов: латинские буквы, цифры, точка, дефис или подчёркивание.';
+    errors.login = '3 - 50 символов: латинские буквы, цифры, точка, дефис или подчёркивание.';
   }
   if (password.length < 8 || password.length > 128) {
     errors.password = 'Пароль должен содержать от 8 до 128 символов.';

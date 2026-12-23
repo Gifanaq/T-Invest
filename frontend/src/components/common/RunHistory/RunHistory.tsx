@@ -119,7 +119,7 @@ export function RunHistory({
             </tr>
           </thead>
           <tbody>
-            {loading ? (
+            {loading && filteredRuns.length === 0 ? (
               <tr>
                 <td className={styles.emptyState} colSpan={showActions ? 8 : 7}>
                   <span role="status">Загрузка запусков...</span>
@@ -206,7 +206,7 @@ export function RunHistory({
           </tbody>
         </table>
       </div>
-      {(onPrevious || onNext) && (
+      {((hasPrevious && onPrevious) || (hasNext && onNext)) && (
         <nav aria-label="Страницы истории" className={styles.pagination}>
           <Button variant="secondary" disabled={!hasPrevious || loading} onClick={onPrevious}>
             Назад

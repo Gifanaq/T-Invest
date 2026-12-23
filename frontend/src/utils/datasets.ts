@@ -4,6 +4,7 @@ export function toDataVersion(dataset: DatasetResponse, selectedId: string | nul
   return {
     id: dataset.id,
     name: dataset.name,
+    timeframe: dataset.timeframe,
     loadedAt: dataset.fetched_at,
     periodFrom: dataset.period_start.slice(0, 10),
     periodTo: dataset.period_end.slice(0, 10),

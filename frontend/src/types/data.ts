@@ -16,6 +16,7 @@ export interface DatasetInstrument {
 }
 
 export interface DataVersion {
+  timeframe?: string;
   id: string;
   name: string;
   loadedAt: string;

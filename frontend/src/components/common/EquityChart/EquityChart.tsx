@@ -5,7 +5,7 @@ import { ChartNavigation } from '@/components/common/ChartNavigation';
 import { useImperativeHandle, useState, useMemo } from 'react';
 import type { Result, Trade, TradeSelection } from '@/types';
 import { useChartWindow, useChartLayers } from '@/hooks';
-import { cn, sampleCurve, capitalSummary, DAY, dateFormat } from '@/utils';
+import { cn, sampleCurve, capitalSummary, DAY } from '@/utils';
 import { TradeMarkers } from '@/components/common/TradeMarkers';
 import { Card } from '@/components/ui/Card';
 import s from '../ChartPlot.module.css';
@@ -224,7 +224,8 @@ export function EquityChart({
                   [scale(Number(sample.equity)) > 150 ? 'top' : 'bottom']: 'var(--space-1-5)',
                 }}
               >
-                {dateFormat.format(Date.parse(sample.timestamp))}
+                {chartWindow.formatTimestamp(Date.parse(sample.timestamp))}
+                {chartWindow.intraday ? ' МСК' : ''}
                 <br />
                 Капитал {groupDigits(sample.equity.replace('.', ','))} ₽
                 <br />

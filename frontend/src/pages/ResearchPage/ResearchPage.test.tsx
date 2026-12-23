@@ -74,6 +74,28 @@ describe('ResearchPage', () => {
     expect(capital.selectionStart).toBe(1);
   });
 
+  it.each([
+    ['60', 'часовых баров', 'ч'],
+    ['1', 'минутных баров', 'мин'],
+  ])(
+    'uses the selected intraday timeframe %s in the form and preview',
+    async (timeframe, unit, shortUnit) => {
+      useDatasetStore.setState({
+        datasets: [makeDataset(), makeDataset({ id: 'dataset-11', timeframe })],
+      });
+      renderResearch();
+      await userEvent.selectOptions(screen.getByLabelText('Версия данных'), 'dataset-11');
+      expect(screen.getByLabelText(`Короткая MA, ${unit}`)).toBeInTheDocument();
+      expect(screen.getByLabelText(`Задержка исполнения, ${unit}`)).toHaveAttribute(
+        'title',
+        'Заявки не переносятся на следующий торговый день',
+      );
+      expect(screen.getByText(timeframe === '60' ? /через час/ : /через минуту/)).toBeInTheDocument();
+      expect(screen.getByLabelText('Лимит ликвидности, % объёма бара')).toBeInTheDocument();
+      expect(screen.getByText(`MA Crossover (20/50 ${shortUnit})`)).toBeInTheDocument();
+    },
+  );
+
   it('prevents launch when validation fails', async () => {
     renderResearch();
 

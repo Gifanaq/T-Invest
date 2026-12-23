@@ -12,6 +12,7 @@ import { Card } from '@/components/ui/Card';
 import { DateInput } from '@/components/ui/DateInput';
 import { Select } from '@/components/ui/Select';
 import { TextField } from '@/components/ui/TextField';
+import fieldGrid from '@/components/ui/TextField/fieldGrid.module.css';
 import { GroupedNumberField } from '@/components/ui/TextField/GroupedNumberField';
 import { ROUTES } from '@/config/routes';
 import { createRun } from '@/services/api';
@@ -96,6 +97,10 @@ export function ResearchPage() {
     [datasets, selectedId],
   );
   const selectedVersion = versions.find((version) => version.id === selectedId);
+  const timeframe = selectedVersion?.timeframe;
+  const intraday = timeframe === '60' || timeframe === '1';
+  const barUnit = timeframe === '60' ? 'часовых баров' : 'минутных баров';
+  const expiryHint = 'Заявки не переносятся на следующий торговый день';
   const availableTickers = useMemo(
     () =>
       securities
@@ -154,15 +159,15 @@ export function ResearchPage() {
   }
 
   const localErrors = useMemo(
-    () => (submitted ? validateResearchForm(values, versions, availableTickers) : {}),
-    [submitted, values, versions, availableTickers],
+    () => (submitted ? validateResearchForm(values, versions, availableTickers, timeframe) : {}),
+    [submitted, values, versions, availableTickers, timeframe],
   );
   const errors = { ...serverErrors, ...localErrors };
   const errorCount = Object.keys(errors).length;
 
   const passportFields = useMemo(
-    () => buildPassportFields(values, selectedName),
-    [values, selectedName],
+    () => buildPassportFields(values, selectedName, timeframe),
+    [values, selectedName, timeframe],
   );
 
   const updateField = <K extends keyof ResearchFormValues>(
@@ -179,7 +184,7 @@ export function ResearchPage() {
     setSubmitted(true);
 
     if (!ready) return;
-    const validationErrors = validateResearchForm(values, versions, availableTickers);
+    const validationErrors = validateResearchForm(values, versions, availableTickers, timeframe);
     if (Object.keys(validationErrors).length > 0) {
       return;
     }
@@ -225,7 +230,12 @@ export function ResearchPage() {
               value={values.strategy}
               onChange={(strategy) => updateField('strategy', strategy)}
             />
-            <StrategyParams values={values} errors={errors} onChange={updateField} />
+            <StrategyParams
+              values={values}
+              errors={errors}
+              onChange={updateField}
+              timeframe={timeframe}
+            />
           </Card>
 
           <Card as="section" heading="02 Данные и период" className={styles.sectionCard}>
@@ -247,7 +257,7 @@ export function ResearchPage() {
                 Нет готовых версий данных. Подготовьте версию на сервере.
               </p>
             )}
-            <div className={styles.gridTwo}>
+            <div className={cn(styles.gridTwo, fieldGrid.fields)}>
               <div className={styles.fieldGroup}>
                 <label htmlFor="data-version-select" className={styles.fieldLabel}>
                   Версия данных
@@ -328,11 +338,11 @@ export function ResearchPage() {
           </Card>
 
           <Card as="section" heading="03 Капитал и издержки" className={styles.sectionCard}>
-            <div className={styles.gridThree}>
+            <div className={cn(styles.gridThree, fieldGrid.fields)}>
               <GroupedNumberField
                 label="Начальный капитал, ₽"
                 decimals={2}
-                hint="1 000–1 000 000 000"
+                hint="1 000 - 1 000 000 000"
                 value={values.initialCapital}
                 onChange={(value) => updateField('initialCapital', value)}
                 error={errors.initialCapital}
@@ -343,7 +353,7 @@ export function ResearchPage() {
                 inputMode="decimal"
                 autoComplete="off"
                 maxLength={6}
-                hint="0–5%"
+                hint="0 - 5%"
                 value={values.commissionPercent}
                 onChange={(event) =>
                   updateField('commissionPercent', sanitizeDecimalInput(event.target.value, 4))
@@ -356,7 +366,7 @@ export function ResearchPage() {
                 inputMode="decimal"
                 autoComplete="off"
                 maxLength={6}
-                hint="0–5%"
+                hint="0 - 5%"
                 value={values.slippagePercent}
                 onChange={(event) =>
                   updateField('slippagePercent', sanitizeDecimalInput(event.target.value, 4))
@@ -364,20 +374,29 @@ export function ResearchPage() {
                 error={errors.slippagePercent}
               />
               <GroupedNumberField
-                label="Задержка исполнения, торг. дней"
+                label={
+                  intraday ? `Задержка исполнения, ${barUnit}` : 'Задержка исполнения, торг. дней'
+                }
                 maxDigits={16}
-                hint="0 — в тот же день, 1 — в следующий торговый день"
+                title={intraday ? expiryHint : undefined}
+                hint={
+                  intraday
+                    ? `0 - без задержки, 1 - через ${timeframe === '60' ? 'час' : 'минуту'}`
+                    : expiryHint
+                }
                 value={values.executionDelayBars}
                 onChange={(value) => updateField('executionDelayBars', value)}
                 error={errors.executionDelayBars}
               />
               <TextField
-                label="Лимит ликвидности, % дн. объёма"
+                label={
+                  intraday ? 'Лимит ликвидности, % объёма бара' : 'Лимит ликвидности, % дн. объёма'
+                }
                 type="text"
                 inputMode="decimal"
                 autoComplete="off"
                 maxLength={6}
-                hint="0,1–100%"
+                hint="0,1 - 100%"
                 value={values.liquidityLimitPercent}
                 onChange={(event) =>
                   updateField('liquidityLimitPercent', sanitizeDecimalInput(event.target.value, 2))
@@ -420,7 +439,7 @@ export function ResearchPage() {
             }
           >
             {values.stressEnabled ? (
-              <div className={styles.gridThree}>
+              <div className={cn(styles.gridThree, fieldGrid.fields)}>
                 <div className={styles.fieldGroup}>
                   <label htmlFor="stress-type-select" className={styles.fieldLabel}>
                     Тип аномалии
@@ -466,7 +485,7 @@ export function ResearchPage() {
                     inputMode="decimal"
                     autoComplete="off"
                     maxLength={5}
-                    hint="1,1–10"
+                    hint="1,1 - 10"
                     value={values.stressVolatilityMultiplier}
                     onChange={(event) =>
                       updateField(
@@ -483,7 +502,7 @@ export function ResearchPage() {
                     inputMode="decimal"
                     autoComplete="off"
                     maxLength={5}
-                    hint="1–99%"
+                    hint="1 - 99%"
                     value={values.stressLiquidityPercent}
                     onChange={(event) =>
                       updateField(

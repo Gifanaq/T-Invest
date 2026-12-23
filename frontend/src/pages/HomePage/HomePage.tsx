@@ -13,7 +13,7 @@ import { formatResearchPeriod } from '@/utils/formatResearchPeriod';
 
 import styles from './HomePage.module.css';
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
 const STRATEGIES: Record<StrategyId, string> = {
   buy_and_hold: 'Buy & Hold',
   ma_crossover: 'MA Crossover',
@@ -22,6 +22,7 @@ const STRATEGIES: Record<StrategyId, string> = {
 
 interface HistoryResponse {
   key: string;
+  offset: number;
   runs: RunSummaryResponse[];
   error: string | null;
 }
@@ -57,7 +58,7 @@ export function HomePage() {
   const [response, setResponse] = useState<HistoryResponse | null>(null);
   const key = `${strategy}:${offset}:${retry}`;
   const currentResponse = response?.key === key ? response : null;
-  const runs = currentResponse?.runs ?? [];
+  const runs = response?.runs ?? [];
 
   useEffect(() => {
     const controller = new AbortController();
@@ -68,12 +69,13 @@ export function HomePage() {
       signal: controller.signal,
     })
       .then((result) => {
-        if (!controller.signal.aborted) setResponse({ key, runs: result, error: null });
+        if (!controller.signal.aborted) setResponse({ key, offset, runs: result, error: null });
       })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) {
           setResponse({
             key,
+            offset,
             runs: [],
             error: error instanceof Error ? error.message : 'Не удалось загрузить историю запусков',
           });
@@ -166,13 +168,15 @@ export function HomePage() {
           const selected = (Object.keys(STRATEGIES) as StrategyId[]).find(
             (id) => STRATEGIES[id] === value,
           );
+          if ((selected ?? '') === strategy) return;
+          setResponse(null);
           setStrategy(selected ?? '');
           setOffset(0);
         }}
         loading={!currentResponse}
         error={currentResponse?.error}
         onRetry={() => setRetry((value) => value + 1)}
-        hasPrevious={offset > 0}
+        hasPrevious={(response?.offset ?? offset) > 0}
         hasNext={runs.length > PAGE_SIZE}
         onPrevious={() => setOffset((value) => Math.max(0, value - PAGE_SIZE))}
         onNext={() => setOffset((value) => value + PAGE_SIZE)}

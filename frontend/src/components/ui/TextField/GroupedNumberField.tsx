@@ -5,7 +5,10 @@ import { GROUP_SEPARATOR, groupDigits, narrowGroups } from '@/utils/groupDigits'
 
 import { TextField } from './TextField';
 
-type Props = Pick<ComponentProps<typeof TextField>, 'label' | 'hint' | 'error' | 'disabled'> & {
+type Props = Pick<
+  ComponentProps<typeof TextField>,
+  'label' | 'hint' | 'error' | 'disabled' | 'title'
+> & {
   value: string;
   decimals?: number;
   maxDigits?: number;

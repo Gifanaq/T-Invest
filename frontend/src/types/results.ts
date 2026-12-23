@@ -18,6 +18,7 @@ export type TradeSelection = { trade: Trade; target: 'table' | 'chart' };
 export type TradeFilterValues = Record<'ticker' | 'side' | 'status', string>;
 
 export interface Result {
+  timeframe?: string;
   id: string;
   finished: string;
   title: string;

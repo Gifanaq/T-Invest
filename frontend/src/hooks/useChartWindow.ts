@@ -1,13 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Result, Trade } from '@/types';
 import { DAY, MIN_DAYS, dateFormat, pointerFraction, tradeDay } from '@/utils';
+import { chartStep, dateTimeFormat, isIntraday } from '@/utils/chart';
 export function useChartWindow(
   result: Result,
   start = Date.parse(result.equityCurve[0]?.timestamp ?? result.raw.period_start),
   end = Date.parse(result.equityCurve.at(-1)?.timestamp ?? result.raw.period_end),
   onLeave?: () => void,
 ) {
-  const total = Math.max(1, (end - start) / DAY || 1);
+  const intraday = isIntraday(result);
+  const step = chartStep(result) / DAY;
+  const minSpan = intraday ? step : MIN_DAYS;
+  const formatTimestamp = (intraday ? dateTimeFormat : dateFormat).format;
+  const total = Math.max(step, (end - start) / DAY || step);
   const [{ period, position, span }, setWindow] = useState({
     period: 'Весь период',
     position: 0,
@@ -19,11 +24,14 @@ export function useChartWindow(
   const focusTrade = (trade: Trade) => {
     const day = tradeDay(trade, start);
     setWindow((current) => {
-      const days = Math.min(30, current.span);
+      const days = Math.min(intraday ? 1 : 30, current.span);
       return {
         period: 'Свой масштаб',
-        span: Math.max(1, days),
-        position: Math.max(0, Math.min(total - days, day - Math.floor(days / 2))),
+        span: days,
+        position: Math.max(
+          0,
+          Math.min(total - days, day - (intraday ? days / 2 : Math.floor(days / 2))),
+        ),
       };
     });
     svgRef.current?.scrollIntoView?.({ block: 'center' });
@@ -34,18 +42,20 @@ export function useChartWindow(
     const from = new Date(end);
     from.setUTCMonth(from.getUTCMonth() - (value === 'Год' ? 12 : 3));
     const days =
-      value === 'Весь период' ? total : Math.max(1, Math.min(total, (end - from.getTime()) / DAY));
+      value === 'Весь период'
+        ? total
+        : Math.max(step, Math.min(total, (end - from.getTime()) / DAY));
     setWindow({ period: value, position: total - days, span: days });
   };
   const zoom = useCallback(
     (factor: number, anchor = 0.5) => {
       setWindow((current) => {
         const days = Math.max(
-          Math.min(MIN_DAYS, total),
-          Math.min(total, Math.round(current.span * factor)),
+          Math.min(minSpan, total),
+          Math.min(total, Math.round((current.span * factor) / step) * step),
         );
         if (days === current.span) return current;
-        const left = Math.round(current.position + (current.span - days) * anchor);
+        const left = Math.round((current.position + (current.span - days) * anchor) / step) * step;
         return {
           period: days === total ? 'Весь период' : 'Свой масштаб',
           span: days,
@@ -53,7 +63,7 @@ export function useChartWindow(
         };
       });
     },
-    [total],
+    [total, minSpan, step],
   );
   // Keep fractional days between small trackpad events, even at high zoom.
   const wheelSpan = useRef<number | null>(null);
@@ -63,18 +73,19 @@ export function useChartWindow(
     if (!svg || !plot) return;
     const scaleBy = (factor: number, x: number) => {
       const previous = wheelSpan.current;
-      const base = previous !== null && Math.round(previous) === span ? previous : span;
-      const next = Math.min(total, Math.max(Math.min(MIN_DAYS, total), base * factor));
+      const base =
+        previous !== null && Math.round(previous / step) * step === span ? previous : span;
+      const next = Math.min(total, Math.max(Math.min(minSpan, total), base * factor));
       wheelSpan.current = next;
       zoom(next / span, pointerFraction(svg, x));
     };
     const wheel = (event: WheelEvent) => {
       if (!(event.target instanceof SVGElement)) return;
-      if (total <= MIN_DAYS || event.metaKey || !event.deltaY) return;
+      if (total <= minSpan || event.metaKey || !event.deltaY) return;
       const pinch = event.ctrlKey;
       if (
         !pinch &&
-        ((event.deltaY > 0 && !limit) || (event.deltaY < 0 && span <= Math.min(MIN_DAYS, total)))
+        ((event.deltaY > 0 && !limit) || (event.deltaY < 0 && span <= Math.min(minSpan, total)))
       )
         return;
       event.preventDefault();
@@ -84,7 +95,7 @@ export function useChartWindow(
     };
     plot.addEventListener('wheel', wheel, { passive: false });
     return () => plot.removeEventListener('wheel', wheel);
-  }, [zoom, limit, span, total]);
+  }, [zoom, limit, span, total, minSpan, step]);
 
   // Safari sends a cumulative scale through native gesture events.
   const gesture = useRef<{ scale: number; anchor: number } | null>(null);
@@ -104,7 +115,10 @@ export function useChartWindow(
       if (!current || !(scale > 0)) return;
       event.preventDefault();
       const factor = current.scale / scale;
-      const days = Math.max(Math.min(MIN_DAYS, total), Math.min(total, Math.round(span * factor)));
+      const days = Math.max(
+        Math.min(minSpan, total),
+        Math.min(total, Math.round((span * factor) / step) * step),
+      );
       if (days !== span) {
         zoom(days / span, current.anchor);
         current.scale *= span / days;
@@ -121,7 +135,7 @@ export function useChartWindow(
       plot.removeEventListener('gesturechange', changeGesture);
       plot.removeEventListener('gestureend', endGesture);
     };
-  }, [zoom, span, total]);
+  }, [zoom, span, total, minSpan, step]);
   const first = start + position * DAY;
   const drag = useRef<{ id: number; x: number; day: number } | null>(null);
   const [cursor, setCursor] = useState<number | null>(null);
@@ -154,14 +168,15 @@ export function useChartWindow(
     },
   };
   const visibleEnd = Math.min(end, first + span * DAY);
-  const range = dateFormat.format(first) + ' — ' + dateFormat.format(visibleEnd);
-  const labels = Array.from(
-    { length: end === start ? 1 : Math.min(5, Math.floor(span) + 1) },
-    (_, i) =>
-      dateFormat
-        .format(first + ((visibleEnd - first) * i) / Math.max(1, Math.min(4, Math.floor(span))))
-        .slice(0, span > 365 ? 10 : 5),
-  );
+  const range =
+    formatTimestamp(first) + ' — ' + formatTimestamp(visibleEnd) + (intraday ? ' МСК' : '');
+  const tickCount = Math.min(4, Math.floor(span / step));
+  const labels = Array.from({ length: end === start ? 1 : tickCount + 1 }, (_, i) => {
+    const time = first + ((visibleEnd - first) * i) / Math.max(1, tickCount);
+    return intraday && span <= 7
+      ? dateTimeFormat.format(time).replace(/\.\d{4},?/, '')
+      : dateFormat.format(time).slice(0, span > 365 ? 10 : 5);
+  });
   const viewBox = `${(1000 * position) / total} 0 ${(1000 * span) / total} 300`;
   return {
     period,
@@ -183,5 +198,9 @@ export function useChartWindow(
     first,
     visibleEnd,
     total,
+    step,
+    minSpan,
+    formatTimestamp,
+    intraday,
   };
 }

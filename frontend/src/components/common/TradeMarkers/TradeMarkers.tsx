@@ -4,6 +4,8 @@ import { cn, tradeDay, sampleCurve } from '@/utils';
 import s from './TradeMarkers.module.css';
 import symbol from '../TradeSymbol.module.css';
 
+const GROUP_WIDTH = 48;
+
 export function TradeMarkers({
   trades,
   result,
@@ -67,7 +69,9 @@ export function TradeMarkers({
       document.removeEventListener('keydown', escape);
     };
   }, [open]);
-  const grouped: { x: number; y: number; trades: Trade[]; buy: boolean }[] = [];
+  type Group = { x: number; y: number; trades: Trade[]; buy: boolean };
+  const grouped: Group[] = [];
+  const latest = new Map<boolean, Group>();
   trades.forEach((trade) => {
     const fraction = tradeDay(trade, first) / span;
     if (!Number.isFinite(fraction) || fraction < 0 || fraction > 1) return;
@@ -85,12 +89,16 @@ export function TradeMarkers({
         ? (scale(Number(sample.equity)) * size.height) / 300
         : size.height / 2;
     if (!Number.isFinite(anchor)) return;
-    // Merge nearby points into one compact control anchored to the curve.
-    const existing = grouped.find(
-      (group) => group.buy === buy && Math.hypot(group.x - x, group.y - anchor) < 18,
-    );
-    if (existing) existing.trades.push(trade);
-    else grouped.push({ x, y: anchor, trades: [trade], buy });
+    // Both charts provide time-ordered trades, in ascending or descending order.
+    // Compare with the first marker, so a dense chain cannot swallow the entire chart.
+    const existing = latest.get(buy);
+    if (existing && Math.abs(existing.x - x) < GROUP_WIDTH) {
+      existing.trades.push(trade);
+    } else {
+      const group = { x, y: anchor, trades: [trade], buy };
+      grouped.push(group);
+      latest.set(buy, group);
+    }
   });
   const markers = grouped.map(({ x, y, trades: group, buy }, index) => {
     const selected = group.find((trade) => trade === (hovered ?? active)) ?? group[0];
@@ -138,7 +146,11 @@ export function TradeMarkers({
           }}
         >
           <span aria-hidden="true" className={cn(symbol.triangle, !buy && symbol.down)} />
-          {group.length > 1 && <span className={s.count}>{group.length}</span>}
+          {group.length > 1 && (
+            <span className={s.count} style={{ [x > size.width - 40 ? 'right' : 'left']: '100%' }}>
+              {group.length}
+            </span>
+          )}
           {highlighted && !expanded && (
             <span
               role="tooltip"

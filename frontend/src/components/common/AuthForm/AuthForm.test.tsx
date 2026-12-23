@@ -59,7 +59,7 @@ describe('AuthForm', () => {
     await user.type(screen.getByLabelText('Логин'), 'x');
     await user.type(screen.getByLabelText('Пароль'), 'short');
     await user.click(screen.getByRole('button', { name: 'Войти' }));
-    expect(await screen.findByText(/3–50 символов/)).toBeInTheDocument();
+    expect(await screen.findByText(/3 - 50 символов/)).toBeInTheDocument();
     expect(screen.getByText(/от 8 до 128/)).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });

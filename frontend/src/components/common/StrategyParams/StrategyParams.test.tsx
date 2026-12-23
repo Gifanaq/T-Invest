@@ -47,5 +47,6 @@ describe('StrategyParams', () => {
     );
 
     expect(screen.getByLabelText('Доля капитала, %')).toHaveValue('100');
+    expect(screen.getByLabelText('Доля капитала, %')).toHaveAccessibleDescription('0,01 - 100%');
   });
 });
