@@ -71,6 +71,7 @@ class FetchDatasetService:
                 index_board_id,
                 date_from,
                 date_till,
+                interval=timeframe,
             )
             stored_csv = self._csv_writer.write(dataset_id, "IMOEX", quotes)
             securities.append(

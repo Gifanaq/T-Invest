@@ -17,6 +17,7 @@ from src.domain.interfaces.market_data_client import MarketDataClient
 logger = logging.getLogger(__name__)
 MOSCOW = ZoneInfo("Europe/Moscow")
 UTC = ZoneInfo("UTC")
+DAILY_INTERVAL = 24
 
 
 class MoexIssClient(MarketDataClient):
@@ -164,9 +165,11 @@ class MoexIssClient(MarketDataClient):
         date_from: date,
         date_till: date,
         interval: int,
+        *,
+        market: str = "shares",
     ) -> list[Quote]:
         url = (
-            f"{self._base_url}/engines/stock/markets/shares/boards/"
+            f"{self._base_url}/engines/stock/markets/{market}/boards/"
             f"{board_id}/securities/{ticker}/candles.json"
         )
         start = 0
@@ -201,7 +204,17 @@ class MoexIssClient(MarketDataClient):
         board_id: str,
         date_from: date,
         date_till: date,
+        interval: int = DAILY_INTERVAL,
     ) -> list[Quote]:
+        if interval != DAILY_INTERVAL:
+            return self.get_candles(
+                ticker,
+                board_id,
+                date_from,
+                date_till,
+                interval,
+                market="index",
+            )
         url = (
             f"{self._base_url}/history/engines/stock/markets/index/"
             f"boards/{board_id}/securities/{ticker}.json"
