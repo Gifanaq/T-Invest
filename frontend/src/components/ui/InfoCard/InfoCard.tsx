@@ -1,11 +1,13 @@
-import { cn } from '@/utils';
+import type { ReactNode } from 'react';
+
+import { cn } from '@/utils/cn';
 
 import styles from './InfoCard.module.css';
 
 interface InfoCardProps {
   label: string;
   value: string;
-  description?: string;
+  description?: ReactNode;
   accent?: boolean;
   className?: string;
 }

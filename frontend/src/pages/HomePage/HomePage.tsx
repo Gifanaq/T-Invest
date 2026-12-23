@@ -1,80 +1,49 @@
-import { generatePath } from 'react-router';
+import { Fragment } from 'react';
+import { generatePath, Link } from 'react-router';
 
-import { RunHistory, type RunHistoryItem } from '@/components/common/RunHistory';
+import { RunHistory, type RunHistoryItem } from '@/components/common/dashboard/RunHistory';
+import { Button } from '@/components/ui/Button';
 import { InfoCard } from '@/components/ui/InfoCard';
-
 import { ROUTES } from '@/config/routes';
-import { results } from '@/mocks';
+import { getStrategyLabel, STRATEGY_OPTIONS } from '@/config/strategies';
+import { useDatasetStore } from '@/stores';
+import type { RunSummaryResponse } from '@/types';
+import { formatLoadedAt, formatLoadedDate, formatResearchPeriod } from '@/utils/format';
+
 import styles from './HomePage.module.css';
+import { useRunHistory } from './hooks/useRunHistory';
 
-const runs: RunHistoryItem[] = [
-  {
-    id: 'R-0042',
-    strategy: 'MA Crossover',
-    period: '2021-01-04 — 2023-12-29',
-    dataVersion: 'moex-v12',
-    status: 'running',
-    returnPercent: null,
-    launchedAt: '18.10 14:02',
-  },
-  {
-    id: 'R-0041',
-    strategy: 'Buy & Hold',
-    period: '2020-01-03 — 2024-12-30',
-    dataVersion: 'moex-v12',
-    status: 'completed',
-    returnPercent: 12.47,
-    launchedAt: '18.10 13:40',
-  },
-  {
-    id: 'R-0040',
-    strategy: 'Mean Reversion',
-    period: '2022-03-01 — 2022-12-30',
-    dataVersion: 'moex-v12',
-    status: 'completed',
-    returnPercent: 2.64,
-    launchedAt: '17.10 19:15',
-  },
-  {
-    id: 'R-0039',
-    strategy: 'Mean Reversion',
-    period: '2022-03-01 — 2022-12-30',
-    dataVersion: 'moex-v11',
-    status: 'completed',
-    returnPercent: -3.08,
-    launchedAt: '17.10 18:51',
-  },
-  {
-    id: 'R-0038',
-    strategy: 'MA Crossover',
-    period: '2020-01-03 — 2021-12-30',
-    dataVersion: 'moex-v11',
-    status: 'completed',
-    returnPercent: 5.91,
-    launchedAt: '16.10 11:20',
-  },
-  {
-    id: 'R-0037',
-    strategy: 'Buy & Hold',
-    period: '2023-01-03 — 2023-12-29',
-    dataVersion: 'moex-v11',
-    status: 'completed',
-    returnPercent: 41.3,
-    launchedAt: '15.10 16:07',
-  },
-];
+const strategyLabels = STRATEGY_OPTIONS.map(({ label }) => label);
 
-const history = runs.map((run) => ({
-  ...run,
-  resultUrl:
-    run.status === 'running'
-      ? generatePath(ROUTES.researchStatus, { id: run.id })
-      : results.some((result) => result.id === run.id)
-        ? generatePath(ROUTES.results, { id: run.id })
-        : undefined,
-}));
+function toItem(run: RunSummaryResponse, datasetName?: string): RunHistoryItem {
+  const percent = run.total_return_pct === null ? null : Number(run.total_return_pct);
+  return {
+    id: run.id,
+    strategy: getStrategyLabel(run.strategy_name),
+    period: formatResearchPeriod(run.period_start, run.period_end),
+    dataVersion: datasetName || run.dataset_version,
+    versionId: run.dataset_version,
+    status: run.status,
+    returnPercent: percent !== null && Number.isFinite(percent) ? percent : null,
+    launchedAt: run.created_at,
+    resultUrl: generatePath(run.status === 'completed' ? ROUTES.results : ROUTES.researchStatus, {
+      id: run.id,
+    }),
+  };
+}
 
 export function HomePage() {
+  const {
+    datasets,
+    selectedId,
+    status: datasetStatus,
+    error: datasetError,
+    loadDatasets,
+  } = useDatasetStore();
+  const { runs, strategy, ...history } = useRunHistory();
+  const dataset = datasets.find((item) => item.id === selectedId);
+  const datasetLoading = datasetStatus === 'idle' || datasetStatus === 'loading';
+
   return (
     <section className={styles.page}>
       <div>
@@ -86,22 +55,74 @@ export function HomePage() {
       <div className={styles.cardsGrid}>
         <InfoCard
           label="Активная версия данных"
-          value="moex-v12"
-          description="загружена 14.10.2026 · 2020–2024"
+          value={dataset?.name ?? (datasetLoading ? 'Загрузка...' : 'Нет данных')}
+          description={
+            dataset ? (
+              <>
+                <span className={styles.cardLine}>
+                  загружена{' '}
+                  <time
+                    dateTime={dataset.fetched_at}
+                    title={`${formatLoadedAt(dataset.fetched_at)} МСК`}
+                  >
+                    {formatLoadedDate(dataset.fetched_at)}
+                  </time>
+                </span>
+                <span className={styles.cardLine}>
+                  период {dataset.period_start.slice(0, 4)}–{dataset.period_end.slice(0, 4)}
+                </span>
+              </>
+            ) : (
+              (datasetError ?? 'Выберите готовую версию данных')
+            )
+          }
         />
         <InfoCard
           label="Эталонные стратегии"
-          value="3 шт."
-          description="Buy & Hold · MA Crossover · Mean Reversion"
+          value={`${strategyLabels.length} шт.`}
+          description={
+            <ul className={styles.strategyList}>
+              {strategyLabels.map((strategy, index) => (
+                <Fragment key={strategy}>
+                  {index > 0 && ' '}
+                  <li>
+                    {index > 0 && <span aria-hidden="true">·&nbsp;</span>}
+                    {strategy.split(' ').join('\u00a0')}
+                  </li>
+                </Fragment>
+              ))}
+            </ul>
+          }
           accent
         />
         <InfoCard
           label="Торговый календарь"
           value="2020–2024"
-          description="время сессий — московское"
+          description={
+            <>
+              <span className={styles.cardLine}>время сессий — МСК</span>
+            </>
+          }
         />
       </div>
-      <RunHistory runs={history} />
+      {datasetStatus === 'error' && (
+        <Button variant="secondary" onClick={() => void loadDatasets()}>
+          Повторить загрузку версий
+        </Button>
+      )}
+      {datasetStatus === 'ready' && !dataset && (
+        <Link className={styles.dataLink} to={ROUTES.data}>
+          Перейти к данным
+        </Link>
+      )}
+      <RunHistory
+        runs={runs.map((run) =>
+          toItem(run, datasets.find((item) => item.id === run.dataset_id)?.name),
+        )}
+        strategy={strategy ? getStrategyLabel(strategy) : ''}
+        strategies={strategyLabels}
+        {...history}
+      />
     </section>
   );
 }

@@ -1,0 +1,26 @@
+.triangle {
+  width: 10px;
+  height: 8px;
+  background: currentColor;
+  clip-path: polygon(
+    43% 0,
+    57% 0,
+    57% 25%,
+    72% 25%,
+    72% 50%,
+    86% 50%,
+    86% 75%,
+    100% 75%,
+    100% 100%,
+    0 100%,
+    0 75%,
+    14% 75%,
+    14% 50%,
+    28% 50%,
+    28% 25%,
+    43% 25%
+  );
+}
+.down {
+  transform: rotate(180deg);
+}

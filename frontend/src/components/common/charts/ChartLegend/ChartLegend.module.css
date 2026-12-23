@@ -1,0 +1,39 @@
+.legend {
+  font-size: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-6);
+}
+.legend span,
+.trades {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.trades {
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.legend i {
+  flex: none;
+}
+.line,
+.dashed,
+.area {
+  width: 22px;
+  border-top: 2px solid currentColor;
+}
+.dashed {
+  border-top-style: dashed;
+}
+.area {
+  height: 10px;
+  background: color-mix(in srgb, currentColor 24%, transparent);
+}
+.buy {
+  color: var(--color-success);
+}
+.sell {
+  color: var(--color-danger);
+}

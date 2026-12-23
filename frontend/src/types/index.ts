@@ -3,16 +3,19 @@ export type { DayType } from './calendar';
 
 export type { Result, Trade, TradeFilterValues, TradeSelection } from './results';
 
-export type { DataLoadParams, DataSource, DataVersion } from './data';
+export type {
+  DataLoadParams,
+  DataSource,
+  DataVersion,
+  DatasetInstrument,
+  LoadStatus,
+} from './data';
 
 export type {
   PassportField,
   ResearchFormErrors,
   ResearchFormField,
   ResearchFormValues,
-  ResearchRunConfig,
-  ResearchRunState,
-  ResearchRunStatus,
   RunLogEntry,
   RunLogLevel,
   RunStage,
@@ -21,3 +24,22 @@ export type {
   StrategyId,
   StressScenarioType,
 } from './research.ts';
+
+export type {
+  ApiDecimal,
+  ApiRunStatus,
+  AuthResponse,
+  BacktestRunRequest,
+  CredentialsRequest,
+  DatasetResponse,
+  DecimalInput,
+  EquityPointResponse,
+  ReportDataResponse,
+  RunCreatedResponse,
+  RunDetailResponse,
+  RunSummaryResponse,
+  SecurityResponse,
+  SimulationPassportResponse,
+  TradeResponse,
+  UserResponse,
+} from './api';

@@ -28,10 +28,11 @@
   font-family: var(--font-pixel);
   font-size: 1rem;
   font-weight: 100;
+  overflow-wrap: anywhere;
 }
 
 .description {
   color: var(--color-text-muted);
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   line-height: 1.4;
 }

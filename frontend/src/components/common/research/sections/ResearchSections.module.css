@@ -1,0 +1,74 @@
+.gridTwo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-4);
+  align-items: start;
+}
+
+.gridThree {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: var(--space-4);
+  align-items: start;
+}
+
+.gridTwo > div:nth-child(n + 3),
+.gridThree > div:nth-child(n + 4) {
+  margin-top: var(--space-4);
+}
+
+.gridThree label {
+  line-height: 1.35;
+}
+
+.fieldGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.fieldLabel {
+  color: var(--color-text-bright);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.select {
+  min-height: 44px;
+  border-color: var(--color-border-strong);
+  background: var(--color-black);
+  color: var(--color-text-bright);
+  font-size: 0.75rem;
+}
+
+.fieldError {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.disabledHint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 760px) {
+  .gridTwo,
+  .gridThree {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gridTwo > div + div,
+  .gridThree > div + div {
+    margin-top: var(--space-4);
+  }
+}
+
+.sectionCard h2 {
+  color: var(--color-primary);
+  font-size: 0.875rem;
+}

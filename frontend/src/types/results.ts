@@ -1,4 +1,8 @@
+import type { EquityPointResponse, ReportDataResponse, RunDetailResponse } from './api';
+import type { StrategyId } from './research';
+
 export interface Trade {
+  timestamp: string;
   time: string;
   ticker: string;
   side: string;
@@ -14,27 +18,22 @@ export type TradeSelection = { trade: Trade; target: 'table' | 'chart' };
 export type TradeFilterValues = Record<'ticker' | 'side' | 'status', string>;
 
 export interface Result {
+  timeframe?: string;
   id: string;
   finished: string;
   title: string;
   instruments: string;
   period: string;
   initialCapital: number;
-  finalCapital: number;
+  finalCapital: number | null;
   metrics: { label: string; value: string; hint: string }[];
   passport: { label: string; value: string }[];
   columns: string[];
   trades: Trade[];
-  tradeNote?: string;
   description: string;
-  // Coordinates from the demo charts use a 1000-unit time axis.
-  curve: string;
-  xLabels: string[];
-  yLabels: string[];
-  baseline: number;
-  drawdown: number[];
-  lines: string[];
-  band: string;
-  legend: string[];
-  markers: { x: number; y: number; buy: boolean }[];
+  equityCurve: EquityPointResponse[];
+  indicators: ReportDataResponse['indicators'];
+  tickers: string[];
+  strategyName: StrategyId;
+  raw: RunDetailResponse;
 }

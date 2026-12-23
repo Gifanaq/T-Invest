@@ -1,0 +1,12 @@
+.levels {
+  position: relative;
+}
+.levels span {
+  position: absolute;
+  right: 0;
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+.score.score svg {
+  height: 110px;
+}

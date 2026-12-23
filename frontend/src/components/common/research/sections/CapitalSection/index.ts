@@ -1,0 +1,1 @@
+export { CapitalSection } from './CapitalSection';

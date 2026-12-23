@@ -1,0 +1,26 @@
+.page {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding: var(--space-4);
+}
+
+.card {
+  display: grid;
+  gap: var(--space-4);
+  width: min(100%, 32rem);
+  padding: var(--space-6);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.card p {
+  margin: 0;
+}
+
+.title {
+  margin: 0;
+  color: var(--color-text-bright);
+  font-size: 1rem;
+  font-weight: 400;
+}

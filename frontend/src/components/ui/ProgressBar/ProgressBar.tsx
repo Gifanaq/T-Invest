@@ -1,7 +1,7 @@
-import { cn } from '@/utils';
+import { cn } from '@/utils/cn';
 
-import styles from './ProgressBar.module.css';
 import { clampPercent, getFilledSegments } from './progress';
+import styles from './ProgressBar.module.css';
 
 interface ProgressBarProps {
   /** Процент выполнения: 0–100. */

@@ -27,5 +27,6 @@ class MarketDataClient(ABC):
         board_id: str,
         date_from: date,
         date_till: date,
+        interval: int = 24,
     ) -> list[Quote]:
         pass
