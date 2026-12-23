@@ -3,6 +3,7 @@ import { generatePath, useLocation, useNavigate } from 'react-router';
 
 import {
   createDefaultResearchValues,
+  RESEARCH_LIMITS,
   RESEARCH_PERIOD_MAX,
   RESEARCH_PERIOD_MIN,
 } from '@/config/research';
@@ -63,6 +64,7 @@ export function useResearchForm() {
         }
       : defaults;
   });
+  const [instrumentsEdited, setInstrumentsEdited] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [sending, setSending] = useState(false);
   const pending = useRef(false);
@@ -90,15 +92,23 @@ export function useResearchForm() {
     !!selectedVersion &&
     securitiesStatus === 'ready' &&
     availableTickers.length > 0;
+  const instruments =
+    passport || instrumentsEdited
+      ? draft.instruments
+      : availableTickers.slice(0, RESEARCH_LIMITS.maxInstruments).join(', ');
   const values = useMemo(
-    () => ({ ...draft, dataVersionId: selectedId ?? '' }),
-    [draft, selectedId],
+    () => ({ ...draft, instruments, dataVersionId: selectedId ?? '' }),
+    [draft, instruments, selectedId],
   );
 
   if (!passport && selectedVersion && draft.dataVersionId !== selectedVersion.id) {
+    setInstrumentsEdited(false);
+    const next = draft.dataVersionId
+      ? { ...draft, dateFrom: periodMin, dateTo: periodMax }
+      : draft;
     setValues({
-      ...draft,
-      ...fitDateRange(draft, periodMin, periodMax),
+      ...next,
+      ...fitDateRange(next, periodMin, periodMax),
       dataVersionId: selectedVersion.id,
     });
   }
@@ -120,6 +130,7 @@ export function useResearchForm() {
     value: ResearchFormValues[K],
   ) => {
     clearFailure();
+    if (field === 'instruments') setInstrumentsEdited(true);
     setValues((previous) => ({ ...previous, [field]: value }));
   };
 

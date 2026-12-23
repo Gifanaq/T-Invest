@@ -80,6 +80,12 @@ describe('ResearchPage', () => {
     expect(within(passport).getByText('moex-v11')).toBeInTheDocument();
     expect(useDatasetStore.getState().selectedId).toBe('dataset-11');
     expect(await screen.findByText('Доступны: GAZP')).toBeInTheDocument();
+    expect(screen.getByLabelText('Начало периода')).toHaveValue('2020-01-03');
+    expect(screen.getByLabelText('Конец периода')).toHaveValue('2024-12-30');
+    const instruments = screen.getByLabelText('Инструменты');
+    expect(instruments).toHaveValue('GAZP');
+    expect(within(passport).getByText('GAZP')).toBeInTheDocument();
+    await userEvent.type(instruments, ', SBER, LKOH');
     await userEvent.click(screen.getByRole('button', { name: /Запустить/ }));
     expect(screen.getByText('Недоступны в выбранной версии: SBER, LKOH')).toBeInTheDocument();
   });
