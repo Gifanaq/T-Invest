@@ -103,9 +103,7 @@ export function useResearchForm() {
 
   if (!passport && selectedVersion && draft.dataVersionId !== selectedVersion.id) {
     setInstrumentsEdited(false);
-    const next = draft.dataVersionId
-      ? { ...draft, dateFrom: periodMin, dateTo: periodMax }
-      : draft;
+    const next = draft.dataVersionId ? { ...draft, dateFrom: periodMin, dateTo: periodMax } : draft;
     setValues({
       ...next,
       ...fitDateRange(next, periodMin, periodMax),
