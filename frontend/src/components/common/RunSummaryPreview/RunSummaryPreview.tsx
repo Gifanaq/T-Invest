@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { ROUTES } from '@/config/routes';
 import { useRunStatus } from '@/hooks/useRunStatus';
+import { useDatasetStore } from '@/stores';
 import type { RunSummaryResponse } from '@/types';
 import { formatResearchPeriod } from '@/utils/formatResearchPeriod';
 import { groupDigits } from '@/utils/groupDigits';
@@ -31,6 +32,9 @@ interface RunSummaryPreviewProps {
 
 export function RunSummaryPreview({ id, openOnCompletion = false }: RunSummaryPreviewProps) {
   const { run, error, retry } = useRunStatus(id);
+  const datasetName = useDatasetStore(
+    (state) => state.datasets.find((item) => item.id === run?.dataset_id)?.name,
+  );
   const { state } = useLocation();
 
   if (openOnCompletion && run?.status === 'completed') {
@@ -70,7 +74,7 @@ export function RunSummaryPreview({ id, openOnCompletion = false }: RunSummaryPr
               <dt>ID</dt>
               <dd>{run.id}</dd>
               <dt>Версия данных</dt>
-              <dd>{run.dataset_version}</dd>
+              <dd>{datasetName || run.dataset_version}</dd>
               <dt>Период</dt>
               <dd>{formatResearchPeriod(run.period_start, run.period_end)}</dd>
               <dt>Инструменты</dt>
@@ -81,7 +85,7 @@ export function RunSummaryPreview({ id, openOnCompletion = false }: RunSummaryPr
                   <dd>
                     {run.total_return_pct === null
                       ? '—'
-                      : `${groupDigits(run.total_return_pct).replace('.', ',')} %`}
+                      : `${groupDigits(run.total_return_pct).replace('.', ',')}%`}
                   </dd>
                   <dt>Итоговый капитал</dt>
                   <dd>

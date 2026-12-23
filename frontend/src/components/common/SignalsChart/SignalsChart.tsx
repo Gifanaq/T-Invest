@@ -1,6 +1,13 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { ChartNavigation } from '@/components/common/ChartNavigation';
+import { TradeMarkers } from '@/components/common/TradeMarkers';
+import { useChartWindow } from '@/hooks';
+import { DAY, dateFormat, cn } from '@/utils';
+import { groupDigits } from '@/utils/groupDigits';
+import { buildSignals, numeric, prepareSignals } from './buildSignals';
+import plot from '../ChartPlot.module.css';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
-import { ChartLegend } from '@/components/common/ChartLegend';
+import { ChartLegend, type LegendItem } from '@/components/common/ChartLegend';
 import type { Result, Trade, TradeSelection } from '@/types';
 import { Card } from '@/components/ui/Card';
 import s from './SignalsChart.module.css';
@@ -10,13 +17,6 @@ type Props = {
   selection: TradeSelection | null;
   onHover: (trade: Trade | null) => void;
   onSelect: (trade: Trade) => void;
-};
-
-const numeric = (value: unknown) => {
-  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
-  if (typeof value !== 'string' || value.trim() === '') return null;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : null;
 };
 
 export function SignalsChart({ result, selection, onHover, onSelect }: Props) {
@@ -31,186 +31,247 @@ export function SignalsChart({ result, selection, onHover, onSelect }: Props) {
       setShowTrades(true);
     }
   }
-  const rows = result.indicators[ticker] ?? [];
-  const data = rows
-    .map((row) => {
-      const rawTime = row.timestamp ?? row.time ?? row.date;
-      const time = typeof rawTime === 'string' ? Date.parse(rawTime) : NaN;
-      const close = numeric(row.close);
-      const indicators = Object.entries(row)
-        .filter(([key]) => !['timestamp', 'time', 'date', 'close'].includes(key))
-        .map(([key, value]) => [key, numeric(value)] as const);
-      return { time, close, indicators };
-    })
-    .filter((row) => Number.isFinite(row.time));
-  const zValues = data.flatMap((row) =>
-    row.indicators.filter(([name]) => name === 'z_score').map(([, v]) => Math.abs(v ?? 0)),
+
+  return (
+    <SignalPlot
+      key={ticker}
+      {...{
+        result,
+        selection,
+        onHover,
+        onSelect,
+        ticker,
+        setTicker,
+        showTrades,
+        setShowTrades,
+        showIndicators,
+        setShowIndicators,
+      }}
+    />
   );
-  const zExtent = Math.max(1, ...zValues);
-  const allValues = data
-    .flatMap((row) => [
-      row.close,
-      ...(showIndicators
-        ? row.indicators.filter(([name]) => name !== 'z_score').map(([, value]) => value)
-        : []),
-    ])
-    .filter((v): v is number => v !== null);
-  const min = allValues.length ? Math.min(...allValues) : 0;
-  const max = allValues.length ? Math.max(...allValues) : 1;
-  const span = max - min || Math.abs(max) * 0.02 || 1;
-  const start = data[0]?.time ?? 0;
-  const duration = (data[data.length - 1]?.time ?? start) - start || 1;
-  const xy = (time: number, value: number) =>
-    [20 + ((time - start) / duration) * 960, 220 - ((value - min) / span) * 200] as const;
-  const seriesNames = [
-    ...new Set(
-      data.flatMap((point) =>
-        point.indicators.filter(([, value]) => value !== null).map(([name]) => name),
-      ),
-    ),
-  ];
-  const colors = [
-    'var(--color-primary)',
-    'var(--color-warning)',
-    'var(--color-success)',
-    'var(--color-danger)',
-  ];
-  const trades = result.trades.filter(
-    (trade) => trade.ticker === ticker && Number.isFinite(Date.parse(trade.timestamp)),
+}
+
+type PlotProps = Props & {
+  ticker: string;
+  setTicker: (ticker: string) => void;
+  showTrades: boolean;
+  setShowTrades: (value: boolean) => void;
+  showIndicators: boolean;
+  setShowIndicators: (value: boolean) => void;
+};
+
+const format = (value: number) =>
+  groupDigits(value.toLocaleString('ru-RU', { maximumFractionDigits: 4 }));
+function SignalPlot({
+  result,
+  selection,
+  onHover,
+  onSelect,
+  ticker,
+  setTicker,
+  showTrades,
+  setShowTrades,
+  showIndicators,
+  setShowIndicators,
+}: PlotProps) {
+  const source = useMemo(() => prepareSignals(result, ticker), [result, ticker]);
+  const { data, start, end } = source;
+  const [dismissed, setDismissed] = useState<TradeSelection | null>(null);
+  const chart = useChartWindow(result, start, end, () => setDismissed(selection));
+  const { first, visibleEnd } = chart;
+  const model = useMemo(
+    () => buildSignals(source, first, visibleEnd, showIndicators, showTrades),
+    [source, first, visibleEnd, showIndicators, showTrades],
   );
-  const byTime = new Map(data.map((point) => [point.time, point]));
-  const offsets = new Map<number, number>();
-  const pathFor = (name: string | null) => {
-    let path = '';
-    let open = false;
-    for (const point of data) {
-      const value =
-        name === null ? point.close : (point.indicators.find(([key]) => key === name)?.[1] ?? null);
-      if (value === null) {
-        open = false;
-        continue;
-      }
-      const [x, priceY] = xy(point.time, value);
-      const y = name === 'z_score' ? 120 - (value / zExtent) * 100 : priceY;
-      path += `${open ? 'L' : 'M'}${x},${y}`;
-      open = true;
-    }
-    return path;
+  const { visible, lines, scale, zScale, threshold, score } = model;
+  const selectedTrade =
+    selection?.target === 'chart' && selection !== dismissed ? selection.trade : null;
+  const { position, span, total, labels, cursor, viewBox, interaction, plotRef, svgRef } = chart;
+  const ticks = labels.map((label, i) => {
+    const fraction = i / Math.max(1, labels.length - 1);
+    return { label, fraction, x: (1000 * (position + fraction * span)) / total };
+  });
+  const grid = (
+    <g className={plot.timeGrid} stroke="var(--color-border)" aria-hidden="true">
+      {ticks.map(({ x }, i) => (
+        <line key={i} x1={x} x2={x} y2="300" vectorEffect="non-scaling-stroke" />
+      ))}
+    </g>
+  );
+  const target = first + (cursor ?? 0) * span * DAY;
+  const sample =
+    cursor === null || !visible.length
+      ? null
+      : visible.reduce((a, b) => (Math.abs(a.time - target) <= Math.abs(b.time - target) ? a : b));
+  const left = sample
+    ? Math.max(0, Math.min(100, (100 * (sample.time - first)) / (span * DAY))) + '%'
+    : '0%';
+  const cross = (value: number | null, y: (v: number) => number) =>
+    sample && (
+      <>
+        <div className={plot.crossX} style={{ left }} />
+        {value !== null && (
+          <>
+            <div className={plot.crossY} style={{ top: y(value) / 3 + '%' }} />
+            <div className={plot.dot} style={{ left, top: y(value) / 3 + '%' }} />
+          </>
+        )}
+      </>
+    );
+  const svgProps = {
+    ...interaction,
+    viewBox,
+    preserveAspectRatio: 'none',
+    className: chart.limit ? plot.draggable : undefined,
   };
+  const legend: LegendItem[] = lines.map(({ label, color }) => [label, color]);
+  if (score) {
+    legend.push(['Z-score', 'var(--color-warning)']);
+    if (threshold)
+      legend.push(['Пороги ±' + format(threshold) + 'σ', 'var(--color-text-muted)', 'dashed']);
+  }
+  const levels = threshold ? [threshold, 0, -threshold] : [0];
+  const tickerControl = (
+    <SegmentedControl label="Тикер" options={result.tickers} active={[ticker]} select={setTicker} />
+  );
+  const layers = model.hasIndicators ? ['Сделки', 'Индикаторы'] : ['Сделки'];
   return (
     <Card as="section" heading="Сигналы стратегии" meta={<span>{result.title}</span>}>
-      <div className={s.controls}>
-        <SegmentedControl
-          label="Тикер"
-          options={result.tickers}
-          active={[ticker]}
-          select={setTicker}
-        />
-        <SegmentedControl
-          label="Сделки"
-          options={['Маркеры']}
-          active={showTrades ? ['Маркеры'] : []}
-          select={() => setShowTrades((value) => !value)}
-        />
-        {seriesNames.length > 0 && (
-          <SegmentedControl
-            label="Показать"
-            options={['Индикаторы']}
-            active={showIndicators ? ['Индикаторы'] : []}
-            select={() => setShowIndicators((value) => !value)}
-          />
-        )}
-      </div>
-      <svg
-        className={s.signals}
-        role="img"
-        aria-label={`Сигналы ${ticker}`}
-        viewBox="0 0 1000 240"
-        preserveAspectRatio="none"
-      >
-        {data.length === 0 && (
-          <text x="500" y="125" textAnchor="middle" fill="var(--color-text-muted)">
-            Нет данных для графика
-          </text>
-        )}
-        {data.length === 1 && data[0]?.close != null && (
-          <circle cx="20" cy={xy(data[0].time, data[0].close)[1]} r="4" fill="var(--color-text)" />
-        )}
-        {data.length > 0 && (
-          <path
-            d={pathFor(null)}
-            fill="none"
-            stroke="var(--color-text)"
-            strokeWidth="2"
-            vectorEffect="non-scaling-stroke"
-          />
-        )}
-        {showIndicators &&
-          seriesNames.map((name, index) => (
-            <path
-              key={name}
-              d={pathFor(name)}
-              fill="none"
-              stroke={colors[index % colors.length]}
-              strokeWidth="2"
-              vectorEffect="non-scaling-stroke"
+      {!data.length ? (
+        <>
+          {tickerControl}
+          <span>Нет данных для графика</span>
+        </>
+      ) : (
+        <>
+          <ChartNavigation window={chart}>
+            {tickerControl}
+            <SegmentedControl
+              label="Показать"
+              options={layers}
+              active={layers.filter((layer) => (layer === 'Сделки' ? showTrades : showIndicators))}
+              select={(layer) => {
+                if (layer === 'Сделки') setShowTrades(!showTrades);
+                else setShowIndicators(!showIndicators);
+              }}
             />
-          ))}
-        {showTrades &&
-          trades.map((trade, i) => {
-            const time = Date.parse(trade.timestamp);
-            const point = byTime.get(time);
-            if (!point) return null;
-            const price = point.close;
-            if (price === null) return null;
-            const [x, y] = xy(point.time, price);
-            const active = selection?.trade === trade;
-            const side = trade.side;
-            const slot = offsets.get(time) ?? 0;
-            offsets.set(time, slot + 1);
-            return (
-              <g
-                transform={`translate(0 ${slot * 14 * (y > 120 ? -1 : 1)})`}
-                key={`${trade.timestamp}-${trade.ticker}-${i}`}
-                role="button"
-                tabIndex={0}
-                aria-label={`${side} ${trade.ticker} ${trade.time} МСК`}
-                onPointerEnter={() => onHover(trade)}
-                onPointerLeave={() => onHover(null)}
-                onFocus={() => onHover(trade)}
-                onBlur={() => onHover(null)}
-                onClick={() => onSelect(trade)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' || event.key === ' ') onSelect(trade);
-                }}
-              >
-                <circle
-                  cx={x}
-                  cy={y}
-                  r={active ? 7 : 5}
-                  fill={side === 'Покупка' ? 'var(--color-success)' : 'var(--color-danger)'}
+          </ChartNavigation>
+          <div ref={plotRef} className={plot.plot}>
+            <div className={plot.y}>
+              {model.labels.map((label) => (
+                <span key={label}>{label}</span>
+              ))}
+            </div>
+            <div className={plot.canvas}>
+              <svg {...svgProps} ref={svgRef} role="img" aria-label={'Сигналы ' + ticker}>
+                {grid}
+                <path d={model.grid} stroke="var(--color-border-subtle)" />
+                {lines.map(({ name, d, color }) => (
+                  <path
+                    key={name}
+                    d={d}
+                    stroke={color}
+                    fill="none"
+                    strokeWidth="2"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                ))}
+                {data.length === 1 && (
+                  <circle
+                    cx="0"
+                    cy={scale(Number(data[0]?.row.close))}
+                    r="5"
+                    fill="var(--color-text)"
+                  />
+                )}
+              </svg>
+              {showTrades && (
+                <TradeMarkers
+                  executionPrice
+                  trades={model.trades}
+                  result={result}
+                  scale={scale}
+                  first={first}
+                  span={span}
+                  active={cursor === null ? selectedTrade : null}
+                  onHover={(trade) => {
+                    if (trade) setDismissed(selection);
+                    onHover(trade);
+                  }}
+                  onSelect={onSelect}
                 />
-                <circle cx={x} cy={y} r="7" fill="transparent" />
-              </g>
-            );
-          })}
-      </svg>
-      <ChartLegend
-        items={[
-          [`Цена закрытия · ${ticker}`, 'var(--color-text)'],
-          ...(showIndicators
-            ? seriesNames.map(
-                (name, i) =>
-                  [
-                    name === 'z_score' ? `Z-score (±${zExtent.toFixed(2)})` : name,
-                    colors[i % colors.length],
-                  ] as [string, string],
-              )
-            : []),
-          ['Покупка', 'var(--color-success)'],
-          ['Продажа', 'var(--color-danger)'],
-        ]}
-      />
+              )}
+              {sample && (
+                <>
+                  {cross(numeric(sample.row.close), scale)}
+                  <div
+                    role="tooltip"
+                    className={plot.tooltip}
+                    style={{ top: 6, [(cursor ?? 0) > 0.5 ? 'left' : 'right']: 6 }}
+                  >
+                    {dateFormat.format(sample.time)}
+                    {[...lines, ...(score ? [{ name: 'z_score', label: 'Z-score' }] : [])].map(
+                      ({ name, label }) => {
+                        const v = numeric(sample.row[name]);
+                        return v === null ? null : (
+                          <div key={name}>
+                            {label} {format(v)}
+                            {name === 'z_score' ? '' : ' ₽'}
+                          </div>
+                        );
+                      },
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+            {score && (
+              <>
+                <div className={s.levels}>
+                  {levels.map((v) => (
+                    <span key={v} style={{ top: zScale(v) / 3 + '%' }}>
+                      {v > 0 ? '+' : ''}
+                      {format(v)}
+                    </span>
+                  ))}
+                </div>
+                <div className={cn(plot.canvas, s.score)}>
+                  <svg {...svgProps} role="img" aria-label={'Z-score ' + ticker}>
+                    {grid}
+                    {levels.map((v) => (
+                      <line
+                        key={v}
+                        x2="1000"
+                        y1={zScale(v)}
+                        y2={zScale(v)}
+                        stroke="var(--color-text-muted)"
+                        strokeDasharray={v ? '5 5' : undefined}
+                        vectorEffect="non-scaling-stroke"
+                      />
+                    ))}
+                    <path
+                      d={score}
+                      fill="none"
+                      stroke="var(--color-warning)"
+                      strokeWidth="1.5"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  </svg>
+                  {sample && cross(numeric(sample.row.z_score), zScale)}
+                </div>
+              </>
+            )}
+            <div className={plot.x}>
+              {ticks.map(({ label, fraction }, i) => (
+                <span key={i} style={{ left: fraction * 100 + '%' }}>
+                  {label}
+                </span>
+              ))}
+            </div>
+          </div>
+          <ChartLegend items={legend} trades={showTrades && model.trades.length > 0} />
+        </>
+      )}
     </Card>
   );
 }

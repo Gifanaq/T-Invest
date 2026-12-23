@@ -77,10 +77,10 @@ describe('research validation', () => {
     const errors = validateResearchForm(values, mockDataVersions);
     expect(errors.instruments).toBe('Не более 20 тикеров');
     expect(errors.initialCapital).toBe('От 1 000 до 1 000 000 000 ₽');
-    expect(errors.commissionPercent).toBe('От 0 до 5 %');
-    expect(errors.slippagePercent).toBe('От 0 до 5 %');
+    expect(errors.commissionPercent).toBe('От 0 до 5%');
+    expect(errors.slippagePercent).toBe('От 0 до 5%');
     expect(errors.executionDelayBars).toBe('Целое число от 0');
-    expect(errors.liquidityLimitPercent).toBe('От 0,1 до 100 %');
+    expect(errors.liquidityLimitPercent).toBe('От 0,1 до 100%');
     expect(errors.stressVolatilityMultiplier).toBe('От 1,1 до 10');
     expect(errors.seed).toBe('Целое от 0 до 2 147 483 647');
   });
@@ -91,7 +91,7 @@ describe('research validation', () => {
     expect(
       validateResearchForm({ ...values, strategy: 'buy_and_hold' }, mockDataVersions)
         .allocationPercent,
-    ).toBe('Больше 0 и не больше 100 %');
+    ).toBe('Больше 0 и не больше 100%');
   });
 
   it('rejects duplicate tickers and stress ending outside the period', () => {

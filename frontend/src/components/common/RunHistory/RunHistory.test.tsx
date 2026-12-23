@@ -30,7 +30,7 @@ describe('RunHistory', () => {
     expect(screen.getByRole('table', { name: 'История запусков стратегий' })).toBeInTheDocument();
     expect(screen.getByText('R-0042')).toBeInTheDocument();
     expect(screen.getByText('Выполняется')).toBeInTheDocument();
-    expect(screen.getByText('+12,47 %')).toBeInTheDocument();
+    expect(screen.getByText('+12,47%')).toBeInTheDocument();
   });
 
   it('filters runs by strategy', () => {

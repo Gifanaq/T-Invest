@@ -1,19 +1,12 @@
-.controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
+.levels {
+  position: relative;
 }
-.signals [role='button'] {
-  cursor: pointer;
+.levels span {
+  position: absolute;
+  right: 0;
+  white-space: nowrap;
+  transform: translateY(-50%);
 }
-.signals {
-  width: 100%;
-  background: var(--color-black);
-  height: 240px;
-  overflow: visible;
-}
-@media (max-width: 720px) {
-  .signals {
-    height: 190px;
-  }
+.score.score svg {
+  height: 110px;
 }

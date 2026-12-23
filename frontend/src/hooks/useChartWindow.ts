@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Result, Trade } from '@/types';
 import { DAY, MIN_DAYS, dateFormat, pointerFraction, tradeDay } from '@/utils';
-export function useChartWindow(result: Result) {
-  const start = Date.parse(result.equityCurve[0]?.timestamp ?? result.raw.period_start);
-  const end = Date.parse(result.equityCurve.at(-1)?.timestamp ?? result.raw.period_end);
+export function useChartWindow(
+  result: Result,
+  start = Date.parse(result.equityCurve[0]?.timestamp ?? result.raw.period_start),
+  end = Date.parse(result.equityCurve.at(-1)?.timestamp ?? result.raw.period_end),
+  onLeave?: () => void,
+) {
   const total = Math.max(1, (end - start) / DAY || 1);
   const [{ period, position, span }, setWindow] = useState({
     period: 'Весь период',
@@ -12,6 +15,7 @@ export function useChartWindow(result: Result) {
   });
   const limit = total - span;
   const svgRef = useRef<SVGSVGElement>(null);
+  const plotRef = useRef<HTMLDivElement>(null);
   const focusTrade = (trade: Trade) => {
     const day = tradeDay(trade, start);
     setWindow((current) => {
@@ -55,7 +59,8 @@ export function useChartWindow(result: Result) {
   const wheelSpan = useRef<number | null>(null);
   useEffect(() => {
     const svg = svgRef.current;
-    if (!svg) return;
+    const plot = plotRef.current;
+    if (!svg || !plot) return;
     const scaleBy = (factor: number, x: number) => {
       const previous = wheelSpan.current;
       const base = previous !== null && Math.round(previous) === span ? previous : span;
@@ -64,6 +69,7 @@ export function useChartWindow(result: Result) {
       zoom(next / span, pointerFraction(svg, x));
     };
     const wheel = (event: WheelEvent) => {
+      if (!(event.target instanceof SVGElement)) return;
       if (total <= MIN_DAYS || event.metaKey || !event.deltaY) return;
       const pinch = event.ctrlKey;
       if (
@@ -76,16 +82,18 @@ export function useChartWindow(result: Result) {
       const step = pinch ? delta / 100 : (Math.log(1.25) * delta) / 100;
       scaleBy(Math.exp(Math.max(-1, Math.min(1, step))), event.clientX);
     };
-    svg.addEventListener('wheel', wheel, { passive: false });
-    return () => svg.removeEventListener('wheel', wheel);
+    plot.addEventListener('wheel', wheel, { passive: false });
+    return () => plot.removeEventListener('wheel', wheel);
   }, [zoom, limit, span, total]);
 
   // Safari sends a cumulative scale through native gesture events.
   const gesture = useRef<{ scale: number; anchor: number } | null>(null);
   useEffect(() => {
     const svg = svgRef.current;
-    if (!svg) return;
+    const plot = plotRef.current;
+    if (!svg || !plot) return;
     const startGesture = (event: Event) => {
+      if (!(event.target instanceof SVGElement)) return;
       event.preventDefault();
       const x = (event as MouseEvent).clientX;
       gesture.current = { scale: 1, anchor: Number.isFinite(x) ? pointerFraction(svg, x) : 0.5 };
@@ -105,16 +113,46 @@ export function useChartWindow(result: Result) {
     const endGesture = () => {
       gesture.current = null;
     };
-    svg.addEventListener('gesturestart', startGesture, { passive: false });
-    svg.addEventListener('gesturechange', changeGesture, { passive: false });
-    svg.addEventListener('gestureend', endGesture);
+    plot.addEventListener('gesturestart', startGesture, { passive: false });
+    plot.addEventListener('gesturechange', changeGesture, { passive: false });
+    plot.addEventListener('gestureend', endGesture);
     return () => {
-      svg.removeEventListener('gesturestart', startGesture);
-      svg.removeEventListener('gesturechange', changeGesture);
-      svg.removeEventListener('gestureend', endGesture);
+      plot.removeEventListener('gesturestart', startGesture);
+      plot.removeEventListener('gesturechange', changeGesture);
+      plot.removeEventListener('gestureend', endGesture);
     };
   }, [zoom, span, total]);
   const first = start + position * DAY;
+  const drag = useRef<{ id: number; x: number; day: number } | null>(null);
+  const [cursor, setCursor] = useState<number | null>(null);
+  const interaction: React.SVGProps<SVGSVGElement> = {
+    onPointerLeave: (event) => {
+      if (event.pointerType !== 'touch') {
+        setCursor(null);
+        onLeave?.();
+      }
+    },
+    onPointerCancel: () => setCursor(null),
+    onDoubleClick: () => select('Весь период'),
+    onPointerDown: (event) => {
+      setCursor(pointerFraction(event.currentTarget, event.clientX));
+      if (!limit || event.button !== 0 || !event.isPrimary) return;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      drag.current = { id: event.pointerId, x: event.clientX, day: position };
+    },
+    onPointerMove: (event) => {
+      setCursor(pointerFraction(event.currentTarget, event.clientX));
+      const origin = drag.current;
+      if (!origin || origin.id !== event.pointerId) return;
+      move(
+        origin.day +
+          ((origin.x - event.clientX) * span) / event.currentTarget.getBoundingClientRect().width,
+      );
+    },
+    onLostPointerCapture: () => {
+      drag.current = null;
+    },
+  };
   const visibleEnd = Math.min(end, first + span * DAY);
   const range = dateFormat.format(first) + ' — ' + dateFormat.format(visibleEnd);
   const labels = Array.from(
@@ -127,6 +165,9 @@ export function useChartWindow(result: Result) {
   const viewBox = `${(1000 * position) / total} 0 ${(1000 * span) / total} 300`;
   return {
     period,
+    cursor,
+    setCursor,
+    interaction,
     select,
     position,
     limit,
@@ -138,7 +179,9 @@ export function useChartWindow(result: Result) {
     zoom,
     focusTrade,
     svgRef,
+    plotRef,
     first,
+    visibleEnd,
     total,
   };
 }

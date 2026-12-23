@@ -284,7 +284,7 @@ export function validateResearchForm(
     commission < RESEARCH_LIMITS.commissionPercent.min ||
     commission > RESEARCH_LIMITS.commissionPercent.max
   ) {
-    errors.commissionPercent = `От 0 до ${RESEARCH_LIMITS.commissionPercent.max} %`;
+    errors.commissionPercent = `От 0 до ${RESEARCH_LIMITS.commissionPercent.max}%`;
   }
 
   const slippage = parseLocaleNumber(values.slippagePercent);
@@ -293,7 +293,7 @@ export function validateResearchForm(
     slippage < RESEARCH_LIMITS.slippagePercent.min ||
     slippage > RESEARCH_LIMITS.slippagePercent.max
   ) {
-    errors.slippagePercent = `От 0 до ${RESEARCH_LIMITS.slippagePercent.max} %`;
+    errors.slippagePercent = `От 0 до ${RESEARCH_LIMITS.slippagePercent.max}%`;
   }
 
   const delay = parseStrictInteger(values.executionDelayBars);
@@ -308,7 +308,7 @@ export function validateResearchForm(
       allocation <= RESEARCH_LIMITS.allocationPercent.min ||
       allocation > RESEARCH_LIMITS.allocationPercent.max)
   ) {
-    errors.allocationPercent = 'Больше 0 и не больше 100 %';
+    errors.allocationPercent = 'Больше 0 и не больше 100%';
   }
 
   const liquidity = parseLocaleNumber(values.liquidityLimitPercent);
@@ -317,7 +317,7 @@ export function validateResearchForm(
     liquidity < RESEARCH_LIMITS.liquidityLimitPercent.min ||
     liquidity > RESEARCH_LIMITS.liquidityLimitPercent.max
   ) {
-    errors.liquidityLimitPercent = 'От 0,1 до 100 %';
+    errors.liquidityLimitPercent = 'От 0,1 до 100%';
   }
 
   // Стресс-сценарий (ST-01)
@@ -367,7 +367,7 @@ export function validateResearchForm(
         dropPercent < RESEARCH_LIMITS.stressLiquidityPercent.min ||
         dropPercent > RESEARCH_LIMITS.stressLiquidityPercent.max
       ) {
-        errors.stressLiquidityPercent = 'От 1 до 99 %';
+        errors.stressLiquidityPercent = 'От 1 до 99%';
       }
     }
   }

@@ -1,1 +1,1 @@
-export { ChartLegend } from './ChartLegend';
+export { ChartLegend, type LegendItem } from './ChartLegend';

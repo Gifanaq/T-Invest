@@ -343,7 +343,7 @@ export function ResearchPage() {
                 inputMode="decimal"
                 autoComplete="off"
                 maxLength={6}
-                hint="0–5 %"
+                hint="0–5%"
                 value={values.commissionPercent}
                 onChange={(event) =>
                   updateField('commissionPercent', sanitizeDecimalInput(event.target.value, 4))
@@ -356,7 +356,7 @@ export function ResearchPage() {
                 inputMode="decimal"
                 autoComplete="off"
                 maxLength={6}
-                hint="0–5 %"
+                hint="0–5%"
                 value={values.slippagePercent}
                 onChange={(event) =>
                   updateField('slippagePercent', sanitizeDecimalInput(event.target.value, 4))
@@ -377,7 +377,7 @@ export function ResearchPage() {
                 inputMode="decimal"
                 autoComplete="off"
                 maxLength={6}
-                hint="0,1–100 %"
+                hint="0,1–100%"
                 value={values.liquidityLimitPercent}
                 onChange={(event) =>
                   updateField('liquidityLimitPercent', sanitizeDecimalInput(event.target.value, 2))
@@ -483,7 +483,7 @@ export function ResearchPage() {
                     inputMode="decimal"
                     autoComplete="off"
                     maxLength={5}
-                    hint="1–99 %"
+                    hint="1–99%"
                     value={values.stressLiquidityPercent}
                     onChange={(event) =>
                       updateField(

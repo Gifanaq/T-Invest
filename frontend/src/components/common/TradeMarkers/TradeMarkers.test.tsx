@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { TradeMarkers } from './TradeMarkers';
 import { makeRunDetail } from '../../../../tests/apiFixtures';
 import { toResult } from '@/utils/toResult';
@@ -40,4 +40,67 @@ it('omits trades outside the visible date window', () => {
     />,
   );
   expect(screen.queryByRole('button')).toBeNull();
+});
+
+it('anchors executed signals at their execution price and reports hover', () => {
+  const firstTrade = result.trades[0];
+  if (!firstTrade) throw new Error('Missing fixture trade');
+  const trade = { ...firstTrade, price: '123,45' };
+  const rejected = { ...trade, ticker: 'GAZP', status: 'Отклонена' };
+  const invalid = { ...trade, ticker: 'LKOH', price: '—' };
+  const scale = vi.fn(() => 80);
+  const onHover = vi.fn();
+  render(
+    <TradeMarkers
+      result={result}
+      trades={[trade, rejected, invalid]}
+      first={Date.parse('2021-01-04')}
+      span={1089}
+      scale={scale}
+      active={null}
+      executionPrice
+      onHover={onHover}
+      onSelect={vi.fn()}
+    />,
+  );
+  const marker = screen.getByRole('button', {
+    name: `${trade.side} ${trade.ticker} ${trade.time} МСК`,
+  });
+  expect(scale).toHaveBeenCalledWith(123.45);
+  expect(screen.getAllByRole('button')).toHaveLength(1);
+  fireEvent.pointerEnter(marker);
+  expect(onHover).toHaveBeenLastCalledWith(trade);
+  fireEvent.pointerLeave(marker);
+  expect(onHover).toHaveBeenLastCalledWith(null);
+});
+
+it('opens grouped trades as individual choices and dismisses the chooser', () => {
+  const firstTrade = result.trades[0];
+  if (!firstTrade) throw new Error('Missing fixture trade');
+  const secondTrade = { ...firstTrade, ticker: 'GAZP' };
+  const onSelect = vi.fn();
+  render(
+    <TradeMarkers
+      result={result}
+      trades={[firstTrade, secondTrade]}
+      first={Date.parse('2021-01-04')}
+      span={1089}
+      scale={() => 150}
+      active={null}
+      onSelect={onSelect}
+    />,
+  );
+  const marker = screen.getByRole('button', { name: /Выбрать сделку/ });
+  fireEvent.click(marker);
+  expect(marker).toHaveAttribute('aria-expanded', 'true');
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(marker).toHaveFocus();
+  fireEvent.click(marker);
+  fireEvent.pointerDown(document.body);
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  fireEvent.click(marker);
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /GAZP/ }));
+  expect(onSelect).toHaveBeenCalledWith(secondTrade);
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });

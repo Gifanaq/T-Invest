@@ -8,7 +8,7 @@ export function ResultMetrics({ result: r }: { result: Result }) {
   const returnColor = loss ? s.red : s.green;
   return (
     <div className={s.metrics}>
-      {r.metrics.slice(0, 5).map(({ label, value, hint }) => (
+      {r.metrics.slice(0, 6).map(({ label, value, hint }) => (
         <Card className={s.card} key={label}>
           <span>{label}</span>
           <strong

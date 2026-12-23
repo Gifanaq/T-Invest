@@ -1,4 +1,6 @@
 .card {
+  border-color: var(--color-primary);
+  box-shadow: var(--space-1-5) var(--space-1-5) var(--color-primary);
   font-size: 10px;
 }
 .card h2 {

@@ -4,16 +4,20 @@ import { formatResearchPeriod } from './formatResearchPeriod';
 import { formatLoadedAt } from './formatLoadedAt';
 
 const decimal = (value: string | number) => String(value).replace('.', ',');
+const tradePrice = (value: string) => {
+  const [whole, fraction = ''] = value.split('.');
+  return whole + ',' + fraction.replace(/0+$/, '').padEnd(2, '0');
+};
 const metricLabels = [
-  ['total_return_pct', 'Доходность', ' %', 'с учётом издержек'],
-  ['max_drawdown_pct', 'Макс. просадка', ' %', 'от пика до дна'],
+  ['total_return_pct', 'Доходность', '%', 'с учётом издержек'],
+  ['max_drawdown_pct', 'Макс. просадка', '%', 'от пика до дна'],
   ['turnover', 'Оборот', ' ₽', 'покупки + продажи'],
-  ['max_concentration_pct', 'Концентрация', ' %', 'макс. доля одного актива'],
+  ['max_concentration_pct', 'Концентрация', '%', 'макс. доля одного актива'],
   ['total_costs', 'Издержки', ' ₽', 'комиссия + проскальзывание'],
+  ['win_rate_pct', 'Прибыльных сделок', '%', 'среди закрытых сделок'],
   ['trades_count', 'Сделок', ''],
-  ['cagr_pct', 'CAGR', ' %'],
+  ['cagr_pct', 'CAGR', '%'],
   ['sharpe_ratio', 'Коэффициент Шарпа', ''],
-  ['win_rate_pct', 'Прибыльных сделок', ' %'],
 ] as const;
 
 const multiplyDecimals = (left: string, right: string) => {
@@ -26,7 +30,7 @@ const multiplyDecimals = (left: string, right: string) => {
   return scale ? `${product.slice(0, -scale)}.${product.slice(-scale)}` : product;
 };
 
-export function toResult(run: RunDetailResponse): Result | null {
+export function toResult(run: RunDetailResponse, datasetName?: string): Result | null {
   if (!run.report_data) return null;
   const config = run.passport_config;
   const strategy = config.strategy;
@@ -45,7 +49,7 @@ export function toResult(run: RunDetailResponse): Result | null {
     ticker: trade.ticker,
     side: trade.side === 'buy' ? 'Покупка' : 'Продажа',
     quantity: decimal(trade.executed_qty) + '/' + decimal(trade.requested_qty),
-    price: decimal(trade.execution_price),
+    price: tradePrice(trade.execution_price),
     amount: decimal(
       multiplyDecimals(trade.executed_qty, trade.execution_price).replace(/(\.\d{2})0+$/, '$1'),
     ),
@@ -75,16 +79,16 @@ export function toResult(run: RunDetailResponse): Result | null {
     passport: [
       { label: 'Стратегия', value: title },
       ...(strategy.name === 'buy_and_hold'
-        ? [{ label: 'Доля капитала', value: decimal(strategy.allocation_pct) + ' %' }]
+        ? [{ label: 'Доля капитала', value: decimal(strategy.allocation_pct) + '%' }]
         : []),
-      { label: 'Версия данных', value: config.dataset_version },
+      { label: 'Версия данных', value: datasetName || config.dataset_version },
       { label: 'Тикеры', value: config.tickers.join(', ') },
       { label: 'Период', value: period },
       { label: 'Капитал', value: decimal(config.initial_capital) + ' ₽' },
-      { label: 'Комиссия', value: decimal(costs.commission_pct) + ' %' },
-      { label: 'Проскальзывание', value: decimal(costs.slippage_pct) + ' %' },
+      { label: 'Комиссия', value: decimal(costs.commission_pct) + '%' },
+      { label: 'Проскальзывание', value: decimal(costs.slippage_pct) + '%' },
       { label: 'Задержка', value: costs.execution_delay_bars + ' торг. дн.' },
-      { label: 'Лимит объёма', value: percentFromFraction(costs.max_volume_share) + ' %' },
+      { label: 'Лимит объёма', value: percentFromFraction(costs.max_volume_share) + '%' },
       {
         label: 'Стресс',
         value: stress

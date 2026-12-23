@@ -163,7 +163,7 @@ export function RunHistory({
                   >
                     {run.returnPercent === null
                       ? '—'
-                      : `${groupDigits(RETURN_FORMATTER.format(run.returnPercent))} %`}
+                      : `${groupDigits(RETURN_FORMATTER.format(run.returnPercent))}%`}
                   </td>
                   <td className={styles.launchedAt}>
                     <time dateTime={run.launchedAt} title={`${formatLoadedAt(run.launchedAt)} МСК`}>

@@ -1,10 +1,11 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { ROUTES } from '@/config/routes';
 import { getRunResult } from '@/services/api';
 import { ResultsPage } from './ResultsPage';
-import { makeRunDetail } from '../../../tests/apiFixtures';
+import { useDatasetStore } from '@/stores';
+import { makeDataset, makeRunDetail } from '../../../tests/apiFixtures';
 
 vi.mock('@/services/api', () => ({ getRunResult: vi.fn() }));
 
@@ -23,6 +24,21 @@ function renderPath(path: string) {
 
 describe('ResultsPage', () => {
   beforeEach(() => mockedGetRunResult.mockReset());
+
+  it('shows the dataset name from the run even when another version is active', async () => {
+    useDatasetStore.setState({
+      datasets: [makeDataset({ name: 'moex-v1' }), makeDataset({ id: 'other', name: 'moex-v2' })],
+      selectedId: 'other',
+    });
+    try {
+      mockedGetRunResult.mockResolvedValue(makeRunDetail());
+      renderPath('/results/12345678-1234-1234-1234-123456789012');
+      expect(await screen.findByText('moex-v1')).toBeInTheDocument();
+      expect(screen.queryByText('moex-v2')).not.toBeInTheDocument();
+    } finally {
+      act(() => useDatasetStore.getState().reset());
+    }
+  });
 
   it('loads the requested run UUID and renders its report', async () => {
     mockedGetRunResult.mockResolvedValue(makeRunDetail());
@@ -144,11 +160,11 @@ describe('ResultsPage', () => {
     const equity = screen.getByRole('img', { name: /стоимости портфеля/i });
     const equityPath = equity.querySelector('path[stroke="var(--color-text)"]')?.getAttribute('d');
     expect(equityPath).toBeTruthy();
-    const markers = screen.getAllByRole('button', { name: /Покупка SBER/ });
-    expect(markers.length).toBeGreaterThanOrEqual(2);
-    const secondMarker = markers[1];
-    if (!secondMarker) throw new Error('Expected second same-time marker');
-    fireEvent.click(secondMarker);
+    const [group] = screen.getAllByRole('button', { name: /Выбрать сделку/ });
+    if (!group) throw new Error('Expected grouped trades');
+    fireEvent.click(group);
+    const choices = screen.getByRole('dialog', { name: 'Выберите сделку' });
+    fireEvent.click(within(choices).getByRole('button', { name: /SBER · Покупка · 2 шт\./ }));
     const body = screen.getByRole('table', { name: 'Сделки' }).querySelector('tbody');
     if (!body) throw new Error('Expected trade table body');
     const selectedRow = within(body).getByRole('row', { current: true });

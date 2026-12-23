@@ -1,14 +1,30 @@
 import s from './ChartLegend.module.css';
+import symbol from '../TradeSymbol.module.css';
+import { cn } from '@/utils';
 
-export function ChartLegend({ items }: { items: [string, string][] }) {
+export type LegendItem = [label: string, color: string, style?: 'line' | 'dashed' | 'area'];
+
+export function ChartLegend({ items, trades = false }: { items: LegendItem[]; trades?: boolean }) {
   return (
-    <div className={s.legend}>
-      {items.map(([name, color]) => (
+    <div className={s.legend} role="group" aria-label="Легенда графика">
+      {items.map(([name, color, style = 'line']) => (
         <span key={name}>
-          <i style={{ background: color }} />
+          <i aria-hidden="true" className={s[style]} style={{ color }} />
           {name}
         </span>
       ))}
+      {trades && (
+        <div className={s.trades}>
+          <span>
+            <i aria-hidden="true" className={cn(symbol.triangle, s.buy)} />
+            Покупка
+          </span>
+          <span>
+            <i aria-hidden="true" className={cn(symbol.triangle, symbol.down, s.sell)} />
+            Продажа
+          </span>
+        </div>
+      )}
     </div>
   );
 }

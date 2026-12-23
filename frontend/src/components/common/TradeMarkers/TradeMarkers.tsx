@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import type { Result, Trade } from '@/types';
 import { cn, tradeDay, sampleCurve } from '@/utils';
 import s from './TradeMarkers.module.css';
+import symbol from '../TradeSymbol.module.css';
 
 export function TradeMarkers({
   trades,
@@ -11,6 +12,8 @@ export function TradeMarkers({
   scale,
   active,
   onSelect,
+  executionPrice = false,
+  onHover,
 }: {
   result: Result;
   trades: Trade[];
@@ -19,6 +22,8 @@ export function TradeMarkers({
   scale: (amount: number) => number;
   active: Trade | null;
   onSelect: (trade: Trade) => void;
+  executionPrice?: boolean;
+  onHover?: (trade: Trade | null) => void;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 640, height: 300 });
@@ -31,58 +36,156 @@ export function TradeMarkers({
     return () => observer.disconnect();
   }, []);
   const [hovered, setHovered] = useState<Trade | null>(null);
-  const placed: { x: number; y: number }[] = [];
-  const markers = trades.map((trade, index) => {
+  const hover = (trade: Trade | null) => {
+    setHovered(trade);
+    onHover?.(trade);
+  };
+  const [open, setOpen] = useState<Trade | null>(null);
+  const popup = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    popup.current?.querySelector('button')?.focus();
+    const dismiss = (event: PointerEvent) => {
+      if (
+        event.target instanceof Node &&
+        !popup.current?.contains(event.target) &&
+        !trigger.current?.contains(event.target)
+      )
+        setOpen(null);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(null);
+        trigger.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [open]);
+  const grouped: { x: number; y: number; trades: Trade[]; buy: boolean }[] = [];
+  trades.forEach((trade) => {
     const fraction = tradeDay(trade, first) / span;
-    if (fraction < 0 || fraction > 1) return null;
+    if (!Number.isFinite(fraction) || fraction < 0 || fraction > 1) return;
     const buy = trade.side === 'Покупка';
-    const sample = sampleCurve(result.equityCurve, Date.parse(trade.timestamp));
+    const price = Number(trade.price.replace(',', '.'));
+    if (executionPrice && (trade.status === 'Отклонена' || !Number.isFinite(price) || price <= 0))
+      return;
+    const sample = executionPrice
+      ? null
+      : sampleCurve(result.equityCurve, Date.parse(trade.timestamp));
     const x = fraction * size.width;
-    const anchor = sample ? (scale(Number(sample.equity)) * size.height) / 300 : size.height / 2;
-    // Keep the tip on the curve. Only stack orders that share the same space.
-    const direction = buy ? 1 : -1;
-    let y = anchor + direction * 4;
-    while (placed.some((p) => Math.abs(p.x - x) < 12 && Math.abs(p.y - y) < 9)) {
-      y += direction * 12;
-    }
-    placed.push({ x, y });
+    const anchor = executionPrice
+      ? (scale(price) * size.height) / 300
+      : sample
+        ? (scale(Number(sample.equity)) * size.height) / 300
+        : size.height / 2;
+    if (!Number.isFinite(anchor)) return;
+    // Merge nearby points into one compact control anchored to the curve.
+    const existing = grouped.find(
+      (group) => group.buy === buy && Math.hypot(group.x - x, group.y - anchor) < 18,
+    );
+    if (existing) existing.trades.push(trade);
+    else grouped.push({ x, y: anchor, trades: [trade], buy });
+  });
+  const markers = grouped.map(({ x, y, trades: group, buy }, index) => {
+    const selected = group.find((trade) => trade === (hovered ?? active)) ?? group[0];
+    if (!selected) return null;
+    const trade = selected;
     const { time, ticker, side, quantity, price } = trade;
     const highlighted = (hovered ?? active) === trade;
+    const expanded = group.length > 1 && open === group[0];
+    const popupWidth = Math.min(290, size.width);
+    const popupLeft = Math.max(0, Math.min(x - popupWidth / 2, size.width - popupWidth));
     return (
-      <button
+      <div
         key={index}
-        type="button"
-        aria-label={`Открыть сделку ${ticker} ${side} ${time}`}
-        aria-current={highlighted}
-        className={cn(s.marker, buy ? s.green : s.red, highlighted && s.highlight)}
-        style={{ left: x, top: y }}
-        onMouseEnter={() => setHovered(trade)}
-        onMouseLeave={() => setHovered(null)}
-        onFocus={() => setHovered(trade)}
-        onBlur={() => setHovered(null)}
-        onClick={() => {
-          setHovered(null);
-          onSelect(trade);
-        }}
+        className={cn(
+          s.anchor,
+          buy ? s.green : s.red,
+          highlighted && s.active,
+          expanded && s.expanded,
+        )}
+        style={{ left: x, top: y + (buy ? 11 : -11) }}
       >
-        <span aria-hidden="true" className={cn(s.triangle, !buy && s.down)} />
-        {highlighted && (
-          <span
-            role="tooltip"
-            className={s.tradeTip}
+        <button
+          ref={expanded ? trigger : undefined}
+          type="button"
+          aria-label={
+            group.length > 1
+              ? `Выбрать сделку: ${group.length}, ${ticker} ${side}`
+              : executionPrice
+                ? `${side} ${ticker} ${time} МСК`
+                : `Открыть сделку ${ticker} ${side} ${time}`
+          }
+          aria-current={highlighted}
+          aria-expanded={group.length > 1 ? expanded : undefined}
+          aria-haspopup={group.length > 1 ? 'dialog' : undefined}
+          className={cn(s.marker, buy ? s.green : s.red, highlighted && s.highlight)}
+          onPointerEnter={() => hover(trade)}
+          onPointerLeave={() => hover(null)}
+          onFocus={() => hover(trade)}
+          onBlur={() => hover(null)}
+          onClick={() => {
+            hover(null);
+            if (group.length > 1) {
+              setOpen(expanded ? null : (group[0] ?? null));
+            } else onSelect(trade);
+          }}
+        >
+          <span aria-hidden="true" className={cn(symbol.triangle, !buy && symbol.down)} />
+          {group.length > 1 && <span className={s.count}>{group.length}</span>}
+          {highlighted && !expanded && (
+            <span
+              role="tooltip"
+              className={s.tradeTip}
+              style={{
+                [x > size.width / 2 ? 'right' : 'left']: 0,
+                [y > size.height / 2 ? 'bottom' : 'top']: 'var(--space-5-5)',
+              }}
+            >
+              {time} МСК
+              <br />
+              {ticker} · {side}
+              <br />
+              {quantity.split('/')[0]?.trim()} шт. × {price} ₽
+            </span>
+          )}
+        </button>
+        {expanded && (
+          <div
+            ref={popup}
+            role="dialog"
+            aria-label="Выберите сделку"
+            className={s.chooser}
             style={{
-              [x > size.width / 2 ? 'right' : 'left']: 0,
-              [y > size.height / 2 ? 'bottom' : 'top']: 'var(--space-5-5)',
+              width: popupWidth,
+              left: popupLeft - x + 6,
+              [y > size.height / 2 ? 'bottom' : 'top']: 12,
             }}
           >
-            {time} МСК
-            <br />
-            {ticker} · {side}
-            <br />
-            {quantity.split('/')[0]?.trim()} шт. × {price} ₽
-          </span>
+            {group.map((item, itemIndex) => (
+              <button
+                type="button"
+                key={itemIndex}
+                className={s.choice}
+                onClick={() => {
+                  trigger.current?.focus();
+                  setOpen(null);
+                  onSelect(item);
+                }}
+              >
+                {item.time} МСК · {item.ticker} · {item.side} ·{' '}
+                {item.quantity.split('/')[0]?.trim()} шт. × {item.price} ₽
+              </button>
+            ))}
+          </div>
         )}
-      </button>
+      </div>
     );
   });
   return (

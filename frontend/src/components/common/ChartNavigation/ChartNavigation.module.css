@@ -1,6 +1,3 @@
-.red {
-  color: var(--color-danger);
-}
 .controls {
   display: flex;
   flex-wrap: wrap;
@@ -29,7 +26,6 @@
   opacity: 0.4;
   cursor: default;
 }
-
 .zoom button:has(svg) {
   display: inline-grid;
   place-items: center;
@@ -38,42 +34,6 @@
 }
 .zoom button:enabled:hover svg {
   color: var(--color-primary);
-}
-
-.plot {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--space-2-5) var(--space-3);
-  font-size: 9px;
-}
-.plot svg {
-  width: 100%;
-  height: 300px;
-  background: var(--color-black);
-}
-.y {
-  display: flex;
-  justify-content: space-between;
-}
-.x {
-  grid-column: 2;
-  position: relative;
-  height: 1.6em;
-}
-.x span {
-  position: absolute;
-  white-space: nowrap;
-  transform: translateX(-50%);
-}
-.x span:first-child {
-  transform: none;
-}
-.x span:last-child {
-  transform: translateX(-100%);
-}
-
-.y {
-  flex-direction: column;
 }
 .navigation {
   display: grid;
@@ -88,8 +48,6 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2-5);
-}
-.navigation button {
   padding: 0;
   height: 44px;
   border: 3px solid var(--color-border);
@@ -107,6 +65,7 @@
 .timeline {
   grid-column: 1 / -1;
   container-type: inline-size;
+  min-height: 32px;
 }
 .timeline input {
   appearance: none;
@@ -140,73 +99,4 @@
 }
 .timeline input::-moz-range-progress {
   background: transparent;
-}
-.draggable {
-  touch-action: pan-y;
-  cursor: grab;
-  user-select: none;
-}
-.draggable:active {
-  cursor: grabbing;
-}
-.timeline {
-  min-height: 32px;
-}
-.canvas {
-  position: relative;
-  min-width: 0;
-}
-.canvas svg {
-  display: block;
-  cursor: crosshair;
-}
-.canvas .draggable:active {
-  cursor: grabbing;
-}
-.crossX,
-.crossY,
-.dot,
-.tooltip {
-  position: absolute;
-  pointer-events: none;
-}
-.crossX {
-  top: 0;
-  bottom: 0;
-  border-left: 1px dashed var(--color-text-muted);
-}
-.crossY {
-  left: 0;
-  right: 0;
-  border-top: 1px dashed var(--color-text-muted);
-}
-.dot {
-  width: 9px;
-  height: 9px;
-  background: var(--color-primary);
-  border: 1px solid var(--color-black);
-  transform: translate(-50%, -50%);
-}
-.tooltip:not(.red) {
-  color: var(--color-primary);
-}
-.tooltip {
-  background: var(--color-surface);
-  border: 2px solid var(--color-border);
-  padding: var(--space-2);
-  line-height: 2;
-  max-width: 95%;
-}
-@media (max-width: 720px) {
-  .timeGrid line:nth-child(even),
-  .x span:nth-child(even) {
-    display: none;
-  }
-  .plot svg {
-    height: 190px;
-  }
-  .plot {
-    font-size: 8px;
-    gap: var(--space-2);
-  }
 }

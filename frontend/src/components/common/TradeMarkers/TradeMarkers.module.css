@@ -9,9 +9,19 @@
   inset: 0;
   pointer-events: none;
 }
-.marker {
+.anchor {
   position: absolute;
+  z-index: 1;
   transform: translate(-50%, -50%);
+}
+.active {
+  z-index: 3;
+}
+.expanded {
+  z-index: 4;
+}
+.marker {
+  position: relative;
   display: grid;
   place-items: center;
   width: 12px;
@@ -22,35 +32,43 @@
   padding: 0;
   cursor: pointer;
 }
-.triangle {
-  width: 10px;
-  height: 8px;
-  background: currentColor;
-  clip-path: polygon(
-    43% 0,
-    57% 0,
-    57% 25%,
-    72% 25%,
-    72% 50%,
-    86% 50%,
-    86% 75%,
-    100% 75%,
-    100% 100%,
-    0 100%,
-    0 75%,
-    14% 75%,
-    14% 50%,
-    28% 50%,
-    28% 25%,
-    43% 25%
-  );
-}
-.down {
-  transform: rotate(180deg);
-}
 .highlight {
-  z-index: 2;
   outline: 1px solid currentColor;
+}
+.count {
+  position: absolute;
+  left: 100%;
+  top: 0;
+  font-size: 9px;
+  line-height: 1;
+  font-weight: bold;
+}
+.chooser {
+  position: absolute;
+  pointer-events: auto;
+  background: var(--color-surface);
+  border: 2px solid currentColor;
+  padding: 4px;
+  max-height: 180px;
+  overflow: auto;
+}
+.choice {
+  display: block;
+  width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+  color: var(--color-text);
+  background: transparent;
+  border: 0;
+  padding: 6px;
+  cursor: pointer;
+  font-size: 10px;
+}
+.choice:hover,
+.choice:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: -1px;
 }
 .tradeTip {
   position: absolute;

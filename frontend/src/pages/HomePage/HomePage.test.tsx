@@ -48,7 +48,7 @@ describe('HomePage', () => {
     const link = await screen.findByRole('link', { name: `Открыть ${run.id}` });
     expect(link).toHaveAttribute('href', `/results/${run.id}`);
     expect(screen.getByText('04.01.2021 — 29.12.2023')).toBeInTheDocument();
-    expect(screen.getByText('+12,47 %')).toBeInTheDocument();
+    expect(screen.getByText('+12,47%')).toBeInTheDocument();
   });
 
   it('filters on the server and resets the page offset', async () => {

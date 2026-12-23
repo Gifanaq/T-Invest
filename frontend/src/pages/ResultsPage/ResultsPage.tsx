@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { generatePath, Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { getRunResult } from '@/services/api';
 import { ROUTES } from '@/config/routes';
@@ -7,7 +7,8 @@ import { toResult } from '@/utils/toResult';
 import { downloadReport, isBackendRunId } from '@/utils';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { emptyFilters, useTradeFilters } from '@/hooks';
-import type { Result, Trade, TradeSelection } from '@/types';
+import { useDatasetStore } from '@/stores';
+import type { Result, RunDetailResponse, Trade, TradeSelection } from '@/types';
 import { Button } from '@/components/ui/Button';
 import { PixelIcon } from '@/components/ui/PixelIcon';
 import { EquityChart } from '@/components/common/EquityChart';
@@ -26,7 +27,11 @@ export function ResultsPage() {
 
 function ReportLoader({ id }: { id: string }) {
   const [attempt, setAttempt] = useState(0);
-  const [result, setResult] = useState<Result | null>(null);
+  const [run, setRun] = useState<RunDetailResponse | null>(null);
+  const datasetName = useDatasetStore(
+    (state) => state.datasets.find((item) => item.id === run?.passport_config.dataset_id)?.name,
+  );
+  const result = useMemo(() => (run ? toResult(run, datasetName) : null), [run, datasetName]);
   const [error, setError] = useState('');
   const [showStatus, setShowStatus] = useState(false);
 
@@ -39,8 +44,7 @@ function ReportLoader({ id }: { id: string }) {
           setShowStatus(true);
           return;
         }
-        const report = toResult(run);
-        if (report) setResult(report);
+        if (run.report_data) setRun(run);
         else setError('Сервер не вернул данные отчёта.');
       })
       .catch((reason: unknown) => {
@@ -86,7 +90,7 @@ function Report({ result }: { result: Result }) {
           setComparison('Не удалось получить исходный отчёт для сравнения.');
       });
     return () => controller.abort();
-  }, [originalId, result]);
+  }, [originalId, result.id, result.raw]);
   const [expanded, setExpanded] = useState(false);
   const chartRef = useRef<((trade: Trade) => void) | null>(null);
   const [hover, setHover] = useState<Trade | null>(null);

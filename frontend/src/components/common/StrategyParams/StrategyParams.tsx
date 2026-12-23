@@ -26,7 +26,7 @@ export function StrategyParams({
           inputMode="decimal"
           autoComplete="off"
           maxLength={6}
-          hint="Больше 0 и до 100 % включительно"
+          hint="Больше 0 и до 100% включительно"
           value={values.allocationPercent}
           onChange={(event) =>
             onChange('allocationPercent', sanitizeDecimalInput(event.target.value, 2))
