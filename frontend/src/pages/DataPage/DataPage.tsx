@@ -1,9 +1,9 @@
-import { DataLoadForm } from '@/components/common/DataLoadForm';
-import { DataVersionsTable } from '@/components/common/DataVersionsTable';
+import { DataLoadForm } from '@/components/common/data/DataLoadForm';
+import { DataVersionsTable } from '@/components/common/data/DataVersionsTable';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { useDatasetStore } from '@/stores';
-import { toDataVersion } from '@/utils';
+import { toDataVersion } from '@/utils/mappers';
 
 import styles from './DataPage.module.css';
 

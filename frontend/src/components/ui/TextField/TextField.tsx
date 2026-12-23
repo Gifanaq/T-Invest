@@ -1,45 +1,22 @@
-import { useId } from 'react';
 import type { InputHTMLAttributes } from 'react';
 
-import { cn } from '@/utils';
+import { FormField, type FieldProps } from '@/components/ui/FormField';
+import { cn } from '@/utils/cn';
 
 import styles from './TextField.module.css';
 
-interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> {
-  label: string;
-  hint?: string;
-  error?: string;
-}
+type TextFieldProps = FieldProps & Omit<InputHTMLAttributes<HTMLInputElement>, 'id'>;
 
 export function TextField({ label, hint, error, className, ...inputProps }: TextFieldProps) {
-  const id = useId();
-  const hintId = `${id}-hint`;
-  const errorId = `${id}-error`;
-  const describedBy =
-    [error ? errorId : undefined, hint ? hintId : undefined].filter(Boolean).join(' ') || undefined;
-
   return (
-    <div className={cn(styles.field, className)}>
-      <label htmlFor={id} className={styles.label}>
-        {label}
-      </label>
-      <input
-        id={id}
-        className={cn(styles.input, error && styles.invalid)}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy}
-        {...inputProps}
-      />
-      {hint && (
-        <p id={hintId} className={styles.hint}>
-          {hint}
-        </p>
+    <FormField label={label} hint={hint} error={error} className={className}>
+      {(attributes) => (
+        <input
+          {...attributes}
+          className={cn(styles.input, error && styles.invalid)}
+          {...inputProps}
+        />
       )}
-      {error && (
-        <p id={errorId} className={styles.error}>
-          {error}
-        </p>
-      )}
-    </div>
+    </FormField>
   );
 }

@@ -1,37 +1,25 @@
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment } from 'react';
 import { generatePath, Link } from 'react-router';
 
-import { RunHistory, type RunHistoryItem } from '@/components/common/RunHistory';
+import { RunHistory, type RunHistoryItem } from '@/components/common/dashboard/RunHistory';
 import { Button } from '@/components/ui/Button';
 import { InfoCard } from '@/components/ui/InfoCard';
 import { ROUTES } from '@/config/routes';
-import { listRuns } from '@/services/api';
+import { getStrategyLabel, STRATEGY_OPTIONS } from '@/config/strategies';
 import { useDatasetStore } from '@/stores';
-import type { RunSummaryResponse, StrategyId } from '@/types';
-import { formatLoadedAt, formatLoadedDate } from '@/utils';
-import { formatResearchPeriod } from '@/utils/formatResearchPeriod';
+import type { RunSummaryResponse } from '@/types';
+import { formatLoadedAt, formatLoadedDate, formatResearchPeriod } from '@/utils/format';
 
 import styles from './HomePage.module.css';
+import { useRunHistory } from './hooks/useRunHistory';
 
-const PAGE_SIZE = 10;
-const STRATEGIES: Record<StrategyId, string> = {
-  buy_and_hold: 'Buy & Hold',
-  ma_crossover: 'MA Crossover',
-  mean_reversion: 'Mean Reversion',
-};
-
-interface HistoryResponse {
-  key: string;
-  offset: number;
-  runs: RunSummaryResponse[];
-  error: string | null;
-}
+const strategyLabels = STRATEGY_OPTIONS.map(({ label }) => label);
 
 function toItem(run: RunSummaryResponse, datasetName?: string): RunHistoryItem {
   const percent = run.total_return_pct === null ? null : Number(run.total_return_pct);
   return {
     id: run.id,
-    strategy: STRATEGIES[run.strategy_name],
+    strategy: getStrategyLabel(run.strategy_name),
     period: formatResearchPeriod(run.period_start, run.period_end),
     dataVersion: datasetName || run.dataset_version,
     versionId: run.dataset_version,
@@ -52,38 +40,7 @@ export function HomePage() {
     error: datasetError,
     loadDatasets,
   } = useDatasetStore();
-  const [strategy, setStrategy] = useState<StrategyId | ''>('');
-  const [offset, setOffset] = useState(0);
-  const [retry, setRetry] = useState(0);
-  const [response, setResponse] = useState<HistoryResponse | null>(null);
-  const key = `${strategy}:${offset}:${retry}`;
-  const currentResponse = response?.key === key ? response : null;
-  const runs = response?.runs ?? [];
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void listRuns({
-      strategyName: strategy || undefined,
-      limit: PAGE_SIZE + 1,
-      offset,
-      signal: controller.signal,
-    })
-      .then((result) => {
-        if (!controller.signal.aborted) setResponse({ key, offset, runs: result, error: null });
-      })
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) {
-          setResponse({
-            key,
-            offset,
-            runs: [],
-            error: error instanceof Error ? error.message : 'Не удалось загрузить историю запусков',
-          });
-        }
-      });
-    return () => controller.abort();
-  }, [key, strategy, offset]);
-
+  const { runs, strategy, ...history } = useRunHistory();
   const dataset = datasets.find((item) => item.id === selectedId);
   const datasetLoading = datasetStatus === 'idle' || datasetStatus === 'loading';
 
@@ -122,10 +79,10 @@ export function HomePage() {
         />
         <InfoCard
           label="Эталонные стратегии"
-          value={`${Object.keys(STRATEGIES).length} шт.`}
+          value={`${strategyLabels.length} шт.`}
           description={
             <ul className={styles.strategyList}>
-              {Object.values(STRATEGIES).map((strategy, index) => (
+              {strategyLabels.map((strategy, index) => (
                 <Fragment key={strategy}>
                   {index > 0 && ' '}
                   <li>
@@ -159,27 +116,12 @@ export function HomePage() {
         </Link>
       )}
       <RunHistory
-        runs={runs
-          .slice(0, PAGE_SIZE)
-          .map((run) => toItem(run, datasets.find((item) => item.id === run.dataset_id)?.name))}
-        strategy={strategy ? STRATEGIES[strategy] : ''}
-        strategies={Object.values(STRATEGIES)}
-        onStrategyChange={(value) => {
-          const selected = (Object.keys(STRATEGIES) as StrategyId[]).find(
-            (id) => STRATEGIES[id] === value,
-          );
-          if ((selected ?? '') === strategy) return;
-          setResponse(null);
-          setStrategy(selected ?? '');
-          setOffset(0);
-        }}
-        loading={!currentResponse}
-        error={currentResponse?.error}
-        onRetry={() => setRetry((value) => value + 1)}
-        hasPrevious={(response?.offset ?? offset) > 0}
-        hasNext={runs.length > PAGE_SIZE}
-        onPrevious={() => setOffset((value) => Math.max(0, value - PAGE_SIZE))}
-        onNext={() => setOffset((value) => value + PAGE_SIZE)}
+        runs={runs.map((run) =>
+          toItem(run, datasets.find((item) => item.id === run.dataset_id)?.name),
+        )}
+        strategy={strategy ? getStrategyLabel(strategy) : ''}
+        strategies={strategyLabels}
+        {...history}
       />
     </section>
   );

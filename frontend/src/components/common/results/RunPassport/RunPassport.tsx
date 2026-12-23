@@ -1,0 +1,22 @@
+import { Card } from '@/components/ui/Card';
+import type { Result } from '@/types';
+
+import s from './RunPassport.module.css';
+
+export function RunPassport({ passport }: { passport: Result['passport'] }) {
+  return (
+    <Card as="aside" className={s.card} heading="Паспорт запуска">
+      <dl>
+        {passport.map(({ label, value }) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>
+              {label === 'Seed' || label === 'Капитал' ? groupDigits(value) : narrowGroups(value)}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </Card>
+  );
+}
+import { groupDigits, narrowGroups } from '@/utils/format';

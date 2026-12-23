@@ -1,9 +1,7 @@
 import { create } from 'zustand';
 
 import { listDatasets, listSecurities } from '@/services/api';
-import type { DatasetResponse, SecurityResponse } from '@/types';
-
-type LoadStatus = 'idle' | 'loading' | 'ready' | 'error';
+import type { DatasetResponse, LoadStatus, SecurityResponse } from '@/types';
 
 interface DatasetState {
   datasets: DatasetResponse[];

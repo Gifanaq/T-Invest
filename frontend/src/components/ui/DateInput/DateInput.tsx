@@ -1,19 +1,17 @@
-import { useId, useRef, type ChangeEvent } from 'react';
-import { cn } from '@/utils';
+import { useRef, type ChangeEvent } from 'react';
+
+import { FormField, type FieldProps } from '@/components/ui/FormField';
+import { cn } from '@/utils/cn';
 
 import styles from './DateInput.module.css';
 
-interface DateInputProps {
-  label: string;
+interface DateInputProps extends FieldProps {
   value: string;
   onChange: (value: string) => void;
   min?: string;
   max?: string;
-  hint?: string;
-  error?: string;
   placeholder?: string;
   disabled?: boolean;
-  className?: string;
 }
 
 export function DateInput({
@@ -28,15 +26,10 @@ export function DateInput({
   disabled = false,
   className,
 }: DateInputProps) {
-  const id = useId();
-  const errorId = `${id}-error`;
-  const hintId = `${id}-hint`;
   const inputRef = useRef<HTMLInputElement>(null);
 
   const [year, month, day] = value ? value.split('-') : [];
   const formattedValue = value ? `${day}/${month}/${year}` : '';
-
-  const describedBy = [error && errorId, hint && hintId].filter(Boolean).join(' ') || undefined;
 
   const handleOpenPicker = () => {
     if (disabled) return;
@@ -48,44 +41,29 @@ export function DateInput({
   };
 
   return (
-    <div className={cn(styles.field, className)}>
-      <label htmlFor={id} className={styles.label}>
-        {label}
-      </label>
+    <FormField className={cn(styles.field, className)} label={label} hint={hint} error={error}>
+      {(attributes) => (
+        <div
+          className={cn(styles.input, error && styles.invalid, disabled && styles.disabled)}
+          onClick={handleOpenPicker}
+        >
+          <span className={cn(styles.displayText, !formattedValue && styles.placeholder)}>
+            {formattedValue || placeholder}
+          </span>
 
-      <div
-        className={cn(styles.input, error && styles.invalid, disabled && styles.disabled)}
-        onClick={handleOpenPicker}
-      >
-        <span className={cn(styles.displayText, !formattedValue && styles.placeholder)}>
-          {formattedValue || placeholder}
-        </span>
-
-        <input
-          id={id}
-          ref={inputRef}
-          type="date"
-          min={min}
-          max={max}
-          value={value}
-          disabled={disabled}
-          aria-invalid={Boolean(error)}
-          aria-describedby={describedBy}
-          onChange={(e: ChangeEvent<HTMLInputElement>) => onChange(e.target.value)}
-          className={styles.hiddenInput}
-        />
-      </div>
-
-      {error && (
-        <p id={errorId} className={styles.error}>
-          {error}
-        </p>
+          <input
+            {...attributes}
+            ref={inputRef}
+            type="date"
+            min={min}
+            max={max}
+            value={value}
+            disabled={disabled}
+            onChange={(e: ChangeEvent<HTMLInputElement>) => onChange(e.target.value)}
+            className={styles.hiddenInput}
+          />
+        </div>
       )}
-      {hint && (
-        <p id={hintId} className={styles.hint}>
-          {hint}
-        </p>
-      )}
-    </div>
+    </FormField>
   );
 }

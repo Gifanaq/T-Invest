@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { MonthCalendar } from '@/components/common/MonthCalendar';
+import { MonthCalendar } from '@/components/common/calendar/MonthCalendar';
 import { TRADING_SESSIONS } from '@/config/calendar';
 import type { DayType } from '@/types';
 

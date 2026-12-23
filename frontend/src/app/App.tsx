@@ -1,7 +1,7 @@
 import { RouterProvider } from 'react-router';
 
-import { AppProviders } from '@/app/providers';
 import { router } from '@/app/router';
+import { AppProviders } from '@/components/common/providers';
 
 export function App() {
   return (

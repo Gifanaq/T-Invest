@@ -1,4 +1,5 @@
 export type DataSource = 'moex';
+export type LoadStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 export interface DataLoadParams {
   source: DataSource;

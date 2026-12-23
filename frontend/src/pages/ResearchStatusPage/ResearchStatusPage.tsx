@@ -1,11 +1,11 @@
 import { useParams } from 'react-router';
 
-import { RunSummaryPreview } from '@/components/common/RunSummaryPreview';
-import { NotFoundPage } from '@/pages/NotFoundPage';
-import { isBackendRunId } from '@/utils';
+import { NotFound } from '@/components/common/NotFound';
+import { RunSummaryPreview } from '@/components/common/runStatus/RunSummaryPreview';
+import { isBackendRunId } from '@/utils/runs';
 
 export function ResearchStatusPage() {
   const { id } = useParams();
-  if (!isBackendRunId(id)) return <NotFoundPage />;
+  if (!isBackendRunId(id)) return <NotFound />;
   return <RunSummaryPreview id={id} openOnCompletion />;
 }
