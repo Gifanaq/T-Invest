@@ -1,4 +1,9 @@
-import type { DatasetResponse, RunSummaryResponse, SecurityResponse } from '@/types';
+import type {
+  DatasetResponse,
+  RunDetailResponse,
+  RunSummaryResponse,
+  SecurityResponse,
+} from '@/types';
 
 export function makeDataset(overrides: Partial<DatasetResponse> = {}): DatasetResponse {
   return {
@@ -70,6 +75,76 @@ export function makeRun(overrides: Partial<RunSummaryResponse> = {}): RunSummary
     sharpe_ratio: null,
     win_rate_pct: null,
     trades_count: null,
+    ...overrides,
+  };
+}
+
+export function makeRunDetail(overrides: Partial<RunDetailResponse> = {}): RunDetailResponse {
+  const run = makeRun();
+  const timestamp = '2021-01-04T20:59:59Z';
+  return {
+    ...run,
+    final_equity: '1124700.00',
+    passport_config: {
+      dataset_id: run.dataset_id,
+      dataset_version: run.dataset_version,
+      tickers: run.tickers,
+      benchmark_ticker: run.benchmark_ticker,
+      period_start: '2021-01-04',
+      period_end: '2023-12-29',
+      initial_capital: run.initial_capital,
+      seed: run.seed,
+      code_version: run.code_version,
+      strategy: { name: 'buy_and_hold', allocation_pct: '100' },
+      execution_costs: {
+        commission_pct: '0.05',
+        slippage_pct: '0.1',
+        max_volume_share: '0.1',
+        execution_delay_bars: 0,
+      },
+      stress_scenario: null,
+    },
+    report_data: {
+      equity_curve: [
+        {
+          timestamp,
+          equity: '998470.48',
+          benchmark_equity: '1000000',
+          cash: '5327.38',
+          drawdown_pct: '-0.15',
+        },
+        {
+          timestamp: run.period_end,
+          equity: '1124700',
+          benchmark_equity: '1090000',
+          cash: '5327.38',
+          drawdown_pct: '0',
+        },
+      ],
+      trades: [
+        {
+          ticker: 'SBER',
+          side: 'buy',
+          timestamp,
+          executed_qty: '1224',
+          requested_qty: '1224',
+          execution_price: '272.2800',
+          target_price: '272.0000',
+          commission: '166.64',
+          slippage_cost: '342.72',
+          total_cost: '509.36',
+          cash_after: '666562.64',
+          position_after: '1224',
+          avg_entry_price_after: '272.2800',
+        },
+      ],
+      indicators: {
+        SBER: [
+          { timestamp, close: '272' },
+          { timestamp: run.period_end, close: '307' },
+        ],
+      },
+    },
     ...overrides,
   };
 }

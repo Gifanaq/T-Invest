@@ -1,16 +1,18 @@
-import { useRef, useState } from 'react';
-import { useParams } from 'react-router';
-import { results } from '@/mocks';
+import { useEffect, useRef, useState } from 'react';
+import { generatePath, Navigate, useLocation, useNavigate, useParams } from 'react-router';
+import { getRunResult } from '@/services/api';
+import { ROUTES } from '@/config/routes';
+import { compareRuns } from '@/utils/compareRuns';
+import { toResult } from '@/utils/toResult';
 import { downloadReport, isBackendRunId } from '@/utils';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { emptyFilters, useTradeFilters } from '@/hooks';
-import type { Trade, TradeSelection } from '@/types';
+import type { Result, Trade, TradeSelection } from '@/types';
 import { Button } from '@/components/ui/Button';
 import { PixelIcon } from '@/components/ui/PixelIcon';
 import { EquityChart } from '@/components/common/EquityChart';
 import { SignalsChart } from '@/components/common/SignalsChart';
 import { RunPassport } from '@/components/common/RunPassport';
-import { RunSummaryPreview } from '@/components/common/RunSummaryPreview';
 import { ResultMetrics } from '@/components/common/ResultMetrics';
 import { TradesTable } from '@/components/common/TradesTable';
 import s from './ResultsPage.module.css';
@@ -19,51 +21,113 @@ const PREVIEW_SIZE = 6;
 
 export function ResultsPage() {
   const { id } = useParams();
-  const result = results.find((item) => item.id === id);
-  const [previousId, setPreviousId] = useState(id);
+  return isBackendRunId(id) ? <ReportLoader key={id} id={id} /> : <NotFoundPage />;
+}
+
+function ReportLoader({ id }: { id: string }) {
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<Result | null>(null);
+  const [error, setError] = useState('');
+  const [showStatus, setShowStatus] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void getRunResult(id, controller.signal)
+      .then((run) => {
+        if (controller.signal.aborted) return;
+        if (run.status !== 'completed') {
+          setShowStatus(true);
+          return;
+        }
+        const report = toResult(run);
+        if (report) setResult(report);
+        else setError('Сервер не вернул данные отчёта.');
+      })
+      .catch((reason: unknown) => {
+        if (!controller.signal.aborted) {
+          setError(reason instanceof Error ? reason.message : 'Не удалось загрузить отчёт');
+        }
+      });
+    return () => controller.abort();
+  }, [id, attempt]);
+
+  if (showStatus) return <Navigate replace to={generatePath(ROUTES.researchStatus, { id })} />;
+  if (error) {
+    return (
+      <div className={s.page}>
+        <p role="alert">{error}</p>
+        <Button
+          onClick={() => {
+            setError('');
+            setAttempt((value) => value + 1);
+          }}
+        >
+          Повторить загрузку
+        </Button>
+      </div>
+    );
+  }
+  return result ? <Report result={result} /> : <p role="status">Загрузка отчёта...</p>;
+}
+
+function Report({ result }: { result: Result }) {
+  const navigate = useNavigate();
+  const originalId = useLocation().state?.originalId;
+  const [comparison, setComparison] = useState('');
+  useEffect(() => {
+    if (!isBackendRunId(originalId) || originalId === result.id) return;
+    const controller = new AbortController();
+    void getRunResult(originalId, controller.signal)
+      .then((original) => {
+        if (!controller.signal.aborted) setComparison(compareRuns(original, result.raw));
+      })
+      .catch(() => {
+        if (!controller.signal.aborted)
+          setComparison('Не удалось получить исходный отчёт для сравнения.');
+      });
+    return () => controller.abort();
+  }, [originalId, result]);
   const [expanded, setExpanded] = useState(false);
   const chartRef = useRef<((trade: Trade) => void) | null>(null);
   const [hover, setHover] = useState<Trade | null>(null);
   const [selection, setSelection] = useState<TradeSelection | null>(null);
-  const { filters, setFilters, newestFirst } = useTradeFilters(result?.trades ?? []);
-
-  if (previousId !== id) {
-    setPreviousId(id);
-    setExpanded(false);
-    setHover(null);
-    setSelection(null);
-    setFilters(emptyFilters);
-  }
-
-  if (!result) {
-    return isBackendRunId(id) ? <RunSummaryPreview id={id} /> : <NotFoundPage />;
-  }
+  const { filters, setFilters, newestFirst } = useTradeFilters(result.trades);
 
   const showTrade = (trade: Trade) => {
-    if (newestFirst.indexOf(trade) >= PREVIEW_SIZE) setExpanded(true);
+    if (!newestFirst.includes(trade)) {
+      setFilters(emptyFilters);
+      setExpanded(true);
+    } else if (newestFirst.indexOf(trade) >= PREVIEW_SIZE) setExpanded(true);
     setHover(null);
     setSelection({ target: 'table', trade });
   };
   return (
-    <div key={id} className={s.page}>
+    <div className={s.page}>
       <div className={s.header}>
         <div>
-          <span className={s.stamp}>
-            {result.id} · {result.finished}
+          <span className={s.stamp} title={result.id}>
+            {result.id.slice(0, 8)} · {result.finished}
           </span>
           <h1>{result.title}</h1>
           {result.instruments} · {result.period}
         </div>
         <div className={s.actions}>
-          <span title="Повторный запуск будет доступен после подключения сервера">
-            <Button raised variant="secondary" disabled>
-              <PixelIcon name="repeat" /> Повторить по паспорту
-            </Button>
-          </span>
+          <Button
+            raised
+            variant="secondary"
+            onClick={() =>
+              navigate(ROUTES.research, {
+                state: { passport: result.raw.passport_config, originalId: result.id },
+              })
+            }
+          >
+            <PixelIcon name="repeat" /> Повторить по паспорту
+          </Button>
           <Button raised onClick={() => downloadReport(result)}>
             <PixelIcon name="download" /> Выгрузить отчёт
           </Button>
         </div>
+        {comparison && <p role="status">{comparison}</p>}
       </div>
       <ResultMetrics result={result} />
       <div className={s.panels}>
@@ -77,7 +141,7 @@ export function ResultsPage() {
         />
         <RunPassport passport={result.passport} />
       </div>
-      <SignalsChart result={result} />
+      <SignalsChart result={result} selection={selection} onHover={setHover} onSelect={showTrade} />
       <TradesTable
         previewSize={PREVIEW_SIZE}
         result={result}

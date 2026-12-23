@@ -1,0 +1,127 @@
+import { percentFromFraction } from './percentFromFraction';
+import type { Result, RunDetailResponse } from '@/types';
+import { formatResearchPeriod } from './formatResearchPeriod';
+import { formatLoadedAt } from './formatLoadedAt';
+
+const decimal = (value: string | number) => String(value).replace('.', ',');
+const metricLabels = [
+  ['total_return_pct', 'Доходность', ' %', 'с учётом издержек'],
+  ['max_drawdown_pct', 'Макс. просадка', ' %', 'от пика до дна'],
+  ['turnover', 'Оборот', ' ₽', 'покупки + продажи'],
+  ['max_concentration_pct', 'Концентрация', ' %', 'макс. доля одного актива'],
+  ['total_costs', 'Издержки', ' ₽', 'комиссия + проскальзывание'],
+  ['trades_count', 'Сделок', ''],
+  ['cagr_pct', 'CAGR', ' %'],
+  ['sharpe_ratio', 'Коэффициент Шарпа', ''],
+  ['win_rate_pct', 'Прибыльных сделок', ' %'],
+] as const;
+
+const multiplyDecimals = (left: string, right: string) => {
+  const [leftWhole, leftFraction = ''] = left.split('.');
+  const [rightWhole, rightFraction = ''] = right.split('.');
+  const scale = leftFraction.length + rightFraction.length;
+  const product = (BigInt(leftWhole + leftFraction) * BigInt(rightWhole + rightFraction))
+    .toString()
+    .padStart(scale + 1, '0');
+  return scale ? `${product.slice(0, -scale)}.${product.slice(-scale)}` : product;
+};
+
+export function toResult(run: RunDetailResponse): Result | null {
+  if (!run.report_data) return null;
+  const config = run.passport_config;
+  const strategy = config.strategy;
+  const costs = config.execution_costs;
+  const stress = config.stress_scenario;
+  const title =
+    strategy.name === 'buy_and_hold'
+      ? 'Buy & Hold'
+      : strategy.name === 'ma_crossover'
+        ? `MA Crossover ${strategy.fast_window}/${strategy.slow_window}`
+        : `Mean Reversion ${strategy.window} дн. · ${decimal(strategy.z_score_threshold)}σ`;
+  const period = formatResearchPeriod(config.period_start, config.period_end);
+  const trades = run.report_data.trades.map((trade) => ({
+    timestamp: trade.timestamp,
+    time: formatLoadedAt(trade.timestamp),
+    ticker: trade.ticker,
+    side: trade.side === 'buy' ? 'Покупка' : 'Продажа',
+    quantity: decimal(trade.executed_qty) + '/' + decimal(trade.requested_qty),
+    price: decimal(trade.execution_price),
+    amount: decimal(
+      multiplyDecimals(trade.executed_qty, trade.execution_price).replace(/(\.\d{2})0+$/, '$1'),
+    ),
+    commission: decimal(trade.commission),
+    slippage: decimal(trade.slippage_cost),
+    status:
+      Number(trade.executed_qty) === 0
+        ? 'Отклонена'
+        : Number(trade.executed_qty) < Number(trade.requested_qty)
+          ? 'Частично'
+          : 'Исполнена',
+  }));
+  const metrics = metricLabels.map(([key, label, unit, hint = '']) => ({
+    label,
+    value: run[key] === null ? '—' : decimal(run[key]) + unit,
+    hint,
+  }));
+  return {
+    id: run.id,
+    finished: run.finished_at ? formatLoadedAt(run.finished_at) + ' МСК' : '—',
+    title,
+    instruments: run.tickers.join(', '),
+    period,
+    initialCapital: Number(config.initial_capital),
+    finalCapital: run.final_equity == null ? null : Number(run.final_equity),
+    metrics,
+    passport: [
+      { label: 'Стратегия', value: title },
+      ...(strategy.name === 'buy_and_hold'
+        ? [{ label: 'Доля капитала', value: decimal(strategy.allocation_pct) + ' %' }]
+        : []),
+      { label: 'Версия данных', value: config.dataset_version },
+      { label: 'Тикеры', value: config.tickers.join(', ') },
+      { label: 'Период', value: period },
+      { label: 'Капитал', value: decimal(config.initial_capital) + ' ₽' },
+      { label: 'Комиссия', value: decimal(costs.commission_pct) + ' %' },
+      { label: 'Проскальзывание', value: decimal(costs.slippage_pct) + ' %' },
+      { label: 'Задержка', value: costs.execution_delay_bars + ' торг. дн.' },
+      { label: 'Лимит объёма', value: percentFromFraction(costs.max_volume_share) + ' %' },
+      {
+        label: 'Стресс',
+        value: stress
+          ? (stress.type === 'liquidity_drop' ? 'Ликвидность' : 'Волатильность') +
+            ' ×' +
+            decimal(stress.multiplier)
+          : 'Выключен',
+      },
+      ...(stress
+        ? [
+            {
+              label: 'Период стресса',
+              value: formatResearchPeriod(stress.start_date, stress.end_date),
+            },
+          ]
+        : []),
+      { label: 'Бенчмарк', value: config.benchmark_ticker },
+      { label: 'Seed', value: String(config.seed) },
+      { label: 'Версия кода', value: config.code_version },
+    ],
+    columns: [
+      'Дата МСК',
+      'Тикер',
+      'Сторона',
+      'Исп./заявка',
+      'Цена',
+      'Сумма ₽',
+      'Комиссия ₽',
+      'Проск. ₽',
+      'Статус',
+    ],
+    trades,
+    description: title,
+    equityCurve: run.report_data.equity_curve,
+    indicators: run.report_data.indicators,
+    tickers: run.tickers,
+    strategyName: config.strategy.name,
+    raw: run,
+  };
+}

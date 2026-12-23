@@ -9,6 +9,9 @@ const signedRubles = new Intl.NumberFormat('ru-RU', {
 });
 
 export function capitalSummary({ initialCapital, finalCapital }: Result) {
+  if (finalCapital == null) {
+    return { equity: groupDigits(rubles.format(initialCapital)) + ' → —', profit: '—' };
+  }
   return {
     equity:
       groupDigits(rubles.format(initialCapital)) + ' → ' + groupDigits(rubles.format(finalCapital)),

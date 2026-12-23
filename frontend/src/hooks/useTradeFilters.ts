@@ -14,7 +14,7 @@ export function useTradeFilters(trades: Trade[]) {
             (!filters.side || filters.side === trade.side) &&
             (!filters.status || filters.status === trade.status),
         )
-        .sort((a, b) => b.time.localeCompare(a.time)),
+        .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp)),
     [trades, filters],
   );
   return { filters, setFilters, newestFirst };

@@ -1,6 +1,8 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { SubmitEvent } from 'react';
-import { generatePath, useNavigate } from 'react-router';
+import { generatePath, useLocation, useNavigate } from 'react-router';
+import type { SimulationPassportResponse } from '@/types';
+import { fromPassport } from './fromPassport';
 
 import { PassportPreview } from '@/components/common/PassportPreview';
 import { StrategyParams } from '@/components/common/StrategyParams';
@@ -70,6 +72,10 @@ function fitDateRange(values: ResearchFormValues, from: string, to: string) {
 
 export function ResearchPage() {
   const navigate = useNavigate();
+  const { state } = useLocation() as {
+    state: { passport: SimulationPassportResponse; originalId: string } | null;
+  };
+  const passport = state?.passport;
   const {
     datasets,
     selectedId,
@@ -98,6 +104,7 @@ export function ResearchPage() {
     [securities],
   );
   const [draft, setValues] = useState<ResearchFormValues>(() => {
+    if (passport) return fromPassport(passport);
     const defaults = createDefaultResearchValues(selectedId ?? '');
     return selectedVersion
       ? {
@@ -118,7 +125,17 @@ export function ResearchPage() {
   const selectedName = selectedVersion?.name;
   const periodMin = selectedVersion?.periodFrom ?? RESEARCH_PERIOD_MIN;
   const periodMax = selectedVersion?.periodTo ?? RESEARCH_PERIOD_MAX;
+  const missingSource =
+    !!passport &&
+    status === 'ready' &&
+    !versions.some((version) => version.id === passport.dataset_id);
+  useEffect(() => {
+    if (passport && status === 'ready' && !missingSource) selectDataset(passport.dataset_id);
+  }, [passport, status, missingSource, selectDataset]);
+
   const ready =
+    (!passport || passport.dataset_id === selectedId) &&
+    !missingSource &&
     status === 'ready' &&
     !!selectedVersion &&
     securitiesStatus === 'ready' &&
@@ -128,7 +145,7 @@ export function ResearchPage() {
     [draft, selectedId],
   );
 
-  if (selectedVersion && draft.dataVersionId !== selectedVersion.id) {
+  if (!passport && selectedVersion && draft.dataVersionId !== selectedVersion.id) {
     setValues({
       ...draft,
       ...fitDateRange(draft, periodMin, periodMax),
@@ -172,7 +189,9 @@ export function ResearchPage() {
     clearFailure();
     try {
       const run = await createRun(toRunRequest(values));
-      navigate(generatePath(ROUTES.researchStatus, { id: run.id }));
+      navigate(generatePath(ROUTES.researchStatus, { id: run.id }), {
+        state: passport ? { originalId: state?.originalId } : null,
+      });
     } catch (error) {
       if (error instanceof ApiError) {
         setServerErrors(mapIssues(error, values));
@@ -187,7 +206,12 @@ export function ResearchPage() {
   return (
     <section className={styles.page}>
       <header className={styles.header}>
-        <h1 className={styles.title}>Новое исследование</h1>
+        <h1 className={styles.title}>{passport ? 'Повтор по паспорту' : 'Новое исследование'}</h1>
+        {missingSource && (
+          <p role="alert" className={styles.fieldError}>
+            Исходная версия {passport?.dataset_version} недоступна. Повтор невозможен.
+          </p>
+        )}
         <p className={styles.subtitle}>
           Все параметры попадут в паспорт запуска — повтор с ним даст идентичный результат
         </p>
@@ -231,14 +255,19 @@ export function ResearchPage() {
                 <Select
                   id="data-version-select"
                   className={styles.select}
-                  value={values.dataVersionId}
-                  disabled={status !== 'ready' || versions.length === 0}
+                  value={passport?.dataset_id ?? values.dataVersionId}
+                  disabled={!!passport || status !== 'ready' || versions.length === 0}
                   onChange={(event) => {
                     clearFailure();
                     selectDataset(event.target.value);
                   }}
                 >
-                  {!selectedVersion && <option value="">Нет готовых версий</option>}
+                  {missingSource && (
+                    <option value={passport?.dataset_id}>{passport?.dataset_version}</option>
+                  )}
+                  {!selectedVersion && !missingSource && (
+                    <option value="">Нет готовых версий</option>
+                  )}
                   {versions.map((version) => (
                     <option key={version.id} value={version.id}>
                       {version.name}

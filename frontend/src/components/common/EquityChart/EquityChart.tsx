@@ -5,12 +5,12 @@ import type { Result, Trade, TradeSelection } from '@/types';
 import { useChartWindow, useChartLayers } from '@/hooks';
 import {
   cn,
+  sampleCurve,
   capitalSummary,
   DAY,
   MIN_DAYS,
   dateFormat,
   pointerFraction,
-  sampleCurve,
 } from '@/utils';
 import { TradeMarkers } from '@/components/common/TradeMarkers';
 import { PixelIcon } from '@/components/ui/PixelIcon';
@@ -52,7 +52,7 @@ export function EquityChart({
   const [axis, setAxis] = useState('₽');
   const [mode, setMode] = useState('Ступени');
   const { visible, toggle } = useChartLayers();
-  const layers = ['Просадка', 'Капитал', 'Сделки'];
+  const layers = ['Просадка', 'Капитал', 'Сделки', 'Бенчмарк'];
   const [cursor, setCursor] = useState<number | null>(null);
   const [dismissed, setDismissed] = useState<TradeSelection | null>(null);
   const selectedTrade =
@@ -62,38 +62,73 @@ export function EquityChart({
     if (!visible('Сделки')) toggle('Сделки');
     focusTrade(trade);
   });
-  const points = useMemo(
-    () => r.curve.split(' ').map((pair) => pair.split(',').map(Number) as [number, number]),
-    [r.curve],
-  );
-  const path = useMemo(
-    () =>
+  const points = r.equityCurve;
+  const benchmark = visible('Бенчмарк');
+  const { path, benchmarkPath, scale, labelsY, drawdown } = useMemo(() => {
+    const start = Date.parse(points[0]?.timestamp ?? r.raw.period_start);
+    const values = points.flatMap((p) =>
+      benchmark ? [Number(p.equity), Number(p.benchmark_equity)] : [Number(p.equity)],
+    );
+    const min = Math.min(...values, r.initialCapital);
+    const max = Math.max(...values, r.initialCapital);
+    const padding = (max - min || r.initialCapital * 0.02 || 1) * 0.1;
+    const low = min - padding,
+      high = max + padding;
+    const scale = (amount: number) => (300 * (high - amount)) / (high - low);
+    const x = (timestamp: string) => (1000 * (Date.parse(timestamp) - start)) / (DAY * total);
+    const line = (key: 'equity' | 'benchmark_equity') =>
       points
-        .map(([x, y], i) =>
-          i === 0 ? `M${x},${y}` : mode === 'Линия' ? `L${x},${y}` : `H${x}V${y}`,
-        )
-        .join(' '),
-    [points, mode],
-  );
+        .map((point, index) => {
+          const px = x(point.timestamp),
+            py = scale(Number(point[key]));
+          return index === 0 ? `M${px} ${py}` : mode === 'Линия' ? `L${px} ${py}` : `H${px}V${py}`;
+        })
+        .join(' ');
+    const labelsY = Array.from({ length: 4 }, (_, i) => {
+      const amount = high - ((high - low) * i) / 3;
+      return axis === '₽'
+        ? groupDigits(amount.toLocaleString('ru-RU', { maximumFractionDigits: 2 }))
+        : ((amount / r.initialCapital - 1) * 100).toFixed(2).replace('.', ',') + '%';
+    });
+    const depth = Math.max(...points.map((p) => Math.abs(Number(p.drawdown_pct))), 0);
+    const drawdown = depth
+      ? 'M0 300 ' +
+        points
+          .map(
+            (p) =>
+              'L' + x(p.timestamp) + ' ' + (300 - (70 * Math.abs(Number(p.drawdown_pct))) / depth),
+          )
+          .join(' ') +
+        ' V300 Z'
+      : '';
+    return {
+      path: line('equity'),
+      benchmarkPath: line('benchmark_equity'),
+      scale,
+      labelsY,
+      drawdown,
+    };
+  }, [points, r.initialCapital, r.raw.period_start, total, axis, mode, benchmark]);
   const ticks = labels.map((label, index) => {
-    const fraction = index / (labels.length - 1);
+    const fraction = index / Math.max(1, labels.length - 1);
     return { label, fraction, x: (1000 * (position + span * fraction)) / total };
   });
-  const day = position + (cursor ?? 0) * span;
-  const sample = cursor === null ? null : sampleCurve(r, points, (1000 * day) / total, mode);
+  const sample = cursor === null ? null : sampleCurve(points, first + cursor * span * DAY);
+  const sampleX = sample
+    ? Math.max(0, Math.min(100, ((Date.parse(sample.timestamp) - first) / (span * DAY)) * 100))
+    : 0;
   const legend: [string, string][] = [['Equity', 'var(--color-text)']];
+  if (!points.length)
+    return <Card heading="Капитал портфеля">Нет данных о стоимости портфеля.</Card>;
+  if (benchmark) legend.push([r.raw.benchmark_ticker, 'var(--color-warning)']);
   if (visible('Капитал')) legend.push(['Начальный капитал', 'var(--color-baseline)']);
-  if (visible('Просадка')) legend.push(['Макс. просадка', 'var(--color-surface-elevated)']);
+  if (visible('Просадка')) legend.push(['Просадка', 'var(--color-surface-elevated)']);
   return (
     <Card as="section" heading="Equity curve" meta={capitalSummary(r).equity}>
       <div className={s.controls}>
         <SegmentedControl
           label="Период"
-          options={
-            new Set(r.period.split(' — ').map((date) => date.slice(0, 4))).size === 1
-              ? ['Весь период', '3 мес']
-              : ['Весь период', 'Год', '3 мес']
-          }
+          options={total <= 365 ? ['Весь период', '3 мес'] : ['Весь период', 'Год', '3 мес']}
           active={[period]}
           select={select}
         />
@@ -165,12 +200,8 @@ export function EquityChart({
       </div>
       <div className={s.plot}>
         <div className={s.y}>
-          {r.yLabels.map((value) => (
-            <span key={value}>
-              {axis === '₽'
-                ? value
-                : Math.round((parseFloat(value.replace(',', '.')) - 1) * 100) + '%'}
-            </span>
+          {labelsY.map((label, i) => (
+            <span key={i}>{label}</span>
           ))}
         </div>
         <div
@@ -213,13 +244,20 @@ export function EquityChart({
             }}
             preserveAspectRatio="none"
           >
-            {visible('Просадка') && (
-              <rect
-                x={r.drawdown[0]}
-                width={r.drawdown[1]}
-                height="300"
-                fill="var(--color-surface-elevated)"
+            {visible('Просадка') && drawdown && (
+              <path d={drawdown} fill="var(--color-surface-elevated)" />
+            )}
+            {benchmark && (
+              <path
+                d={benchmarkPath}
+                fill="none"
+                stroke="var(--color-warning)"
+                strokeWidth="1.5"
+                vectorEffect="non-scaling-stroke"
               />
+            )}
+            {points.length === 1 && (
+              <circle cx="0" cy={scale(Number(points[0]?.equity))} r="5" fill="var(--color-text)" />
             )}
             <g className={s.timeGrid} stroke="var(--color-border)" aria-hidden="true">
               {ticks.map(({ x }, index) => (
@@ -230,8 +268,8 @@ export function EquityChart({
             {visible('Капитал') && (
               <line
                 x2="1000"
-                y1={r.baseline}
-                y2={r.baseline}
+                y1={scale(r.initialCapital)}
+                y2={scale(r.initialCapital)}
                 stroke="var(--color-baseline)"
                 strokeDasharray="6 6"
                 vectorEffect="non-scaling-stroke"
@@ -250,39 +288,46 @@ export function EquityChart({
             <TradeMarkers
               trades={trades}
               result={r}
-              points={points}
-              mode={mode}
+              scale={scale}
               first={first}
               span={span}
-              total={total}
               active={hover ?? (cursor === null ? selectedTrade : null)}
               onSelect={onSelect}
             />
           )}
           {cursor !== null && sample && (
             <>
-              <div className={s.crossX} style={{ left: cursor * 100 + '%' }} />
-              <div className={s.crossY} style={{ top: sample.y / 3 + '%' }} />
+              <div className={s.crossX} style={{ left: sampleX + '%' }} />
+              <div className={s.crossY} style={{ top: scale(Number(sample.equity)) / 3 + '%' }} />
               <div
                 className={s.dot}
-                style={{ left: cursor * 100 + '%', top: sample.y / 3 + '%' }}
+                style={{ left: sampleX + '%', top: scale(Number(sample.equity)) / 3 + '%' }}
               />
               <div
                 role="tooltip"
-                className={cn(s.tooltip, sample.amount < r.initialCapital && s.red)}
+                className={cn(s.tooltip, Number(sample.equity) < r.initialCapital && s.red)}
                 style={{
                   [cursor > 0.5 ? 'left' : 'right']: 'var(--space-1-5)',
-                  [sample.y > 150 ? 'top' : 'bottom']: 'var(--space-1-5)',
+                  [scale(Number(sample.equity)) > 150 ? 'top' : 'bottom']: 'var(--space-1-5)',
                 }}
               >
-                {dateFormat.format(first + Math.round(cursor * span) * DAY)}
+                {dateFormat.format(Date.parse(sample.timestamp))}
                 <br />
-                {sample.approx ? '≈ ' : ''}
-                {groupDigits(sample.amount.toLocaleString('ru-RU', { maximumFractionDigits: 0 }))} ₽
+                {groupDigits(sample.equity.replace('.', ','))} ₽
                 <br />
-                {sample.approx ? '≈ ' : ''}
+                {benchmark && (
+                  <>
+                    {r.raw.benchmark_ticker}{' '}
+                    {groupDigits(sample.benchmark_equity.replace('.', ','))} ₽<br />
+                  </>
+                )}
+                {visible('Просадка') && (
+                  <>
+                    Просадка {sample.drawdown_pct.replace('.', ',')} %<br />
+                  </>
+                )}
                 {groupDigits(
-                  (sample.amount / r.initialCapital - 1).toLocaleString('ru-RU', {
+                  (Number(sample.equity) / r.initialCapital - 1).toLocaleString('ru-RU', {
                     style: 'percent',
                     maximumFractionDigits: 2,
                     signDisplay: 'exceptZero',

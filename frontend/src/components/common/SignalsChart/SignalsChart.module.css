@@ -1,3 +1,11 @@
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.signals [role='button'] {
+  cursor: pointer;
+}
 .signals {
   width: 100%;
   background: var(--color-black);

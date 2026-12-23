@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { generatePath, Link, Navigate, useLocation } from 'react-router';
 
+import { RunProgress } from '@/components/common/RunProgress';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { ROUTES } from '@/config/routes';
-import { getRunSummary } from '@/services/api';
+import { useRunStatus } from '@/hooks/useRunStatus';
 import type { RunSummaryResponse } from '@/types';
+import { formatResearchPeriod } from '@/utils/formatResearchPeriod';
+import { groupDigits } from '@/utils/groupDigits';
 
 import styles from './RunSummaryPreview.module.css';
 
@@ -22,89 +24,79 @@ const STRATEGY_LABELS: Record<RunSummaryResponse['strategy_name'], string> = {
   mean_reversion: 'Mean Reversion',
 };
 
-interface ResponseState {
-  key: string;
-  run: RunSummaryResponse | null;
-  error: string | null;
+interface RunSummaryPreviewProps {
+  id: string;
+  openOnCompletion?: boolean;
 }
 
-export function RunSummaryPreview({ id }: { id: string }) {
-  const [retry, setRetry] = useState(0);
-  const [response, setResponse] = useState<ResponseState | null>(null);
-  const key = `${id}:${retry}`;
-  const current = response?.key === key ? response : null;
+export function RunSummaryPreview({ id, openOnCompletion = false }: RunSummaryPreviewProps) {
+  const { run, error, retry } = useRunStatus(id);
+  const { state } = useLocation();
 
-  useEffect(() => {
-    const controller = new AbortController();
-    void getRunSummary(id, controller.signal)
-      .then((run) => {
-        if (!controller.signal.aborted) setResponse({ key, run, error: null });
-      })
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) {
-          setResponse({
-            key,
-            run: null,
-            error: error instanceof Error ? error.message : 'Не удалось получить исследование',
-          });
-        }
-      });
-    return () => controller.abort();
-  }, [id, key]);
+  if (openOnCompletion && run?.status === 'completed') {
+    return <Navigate replace state={state} to={generatePath(ROUTES.results, { id })} />;
+  }
 
-  const run = current?.run;
   return (
     <section className={styles.page}>
       <Link to={ROUTES.home} className={styles.link}>
         К истории запусков
       </Link>
-      <Card heading="Исследование" className={styles.card}>
-        {!current ? (
-          <p role="status">Загрузка исследования...</p>
-        ) : current.error ? (
-          <>
-            <p role="alert" className={styles.error}>
-              {current.error}
-            </p>
-            <Button variant="secondary" onClick={() => setRetry((value) => value + 1)}>
-              Повторить
-            </Button>
-          </>
-        ) : (
-          run && (
-            <>
-              <h1 className={styles.title}>{STRATEGY_LABELS[run.strategy_name]}</h1>
-              <dl className={styles.details}>
-                <dt>ID</dt>
-                <dd>{run.id}</dd>
-                <dt>Версия данных</dt>
-                <dd>{run.dataset_version}</dd>
-                <dt>Статус</dt>
-                <dd>{STATUS_LABELS[run.status]}</dd>
-                <dt>Прогресс</dt>
-                <dd>{run.progress}%</dd>
-                <dt>Доходность</dt>
-                <dd>
-                  {run.total_return_pct === null ? '—' : `${groupDigits(run.total_return_pct)} %`}
-                </dd>
-              </dl>
-              {run.error_message && (
-                <p role="alert" className={styles.error}>
-                  {run.error_message}
-                </p>
+      {error ? (
+        <Card className={styles.card}>
+          <p role="alert" className={styles.error}>
+            {error}
+          </p>
+          <Button variant="secondary" onClick={retry}>
+            Повторить
+          </Button>
+        </Card>
+      ) : !run ? (
+        <p role="status">Загрузка исследования...</p>
+      ) : (
+        <>
+          <h1 className={styles.title}>{STRATEGY_LABELS[run.strategy_name]}</h1>
+          <RunProgress
+            label={STATUS_LABELS[run.status]}
+            percent={run.progress}
+            errorMessage={
+              run.status === 'failed'
+                ? run.error_message || run.error_code || 'Не удалось завершить исследование'
+                : undefined
+            }
+          />
+          <Card heading="Исследование" className={styles.card}>
+            <dl className={styles.details}>
+              <dt>ID</dt>
+              <dd>{run.id}</dd>
+              <dt>Версия данных</dt>
+              <dd>{run.dataset_version}</dd>
+              <dt>Период</dt>
+              <dd>{formatResearchPeriod(run.period_start, run.period_end)}</dd>
+              <dt>Инструменты</dt>
+              <dd>{run.tickers.join(', ')}</dd>
+              {run.status === 'completed' && (
+                <>
+                  <dt>Доходность</dt>
+                  <dd>
+                    {run.total_return_pct === null
+                      ? '—'
+                      : `${groupDigits(run.total_return_pct).replace('.', ',')} %`}
+                  </dd>
+                  <dt>Итоговый капитал</dt>
+                  <dd>
+                    {run.final_equity === null
+                      ? '—'
+                      : `${groupDigits(run.final_equity).replace('.', ',')} ₽`}
+                  </dd>
+                  <dt>Сделок</dt>
+                  <dd>{run.trades_count === null ? '—' : groupDigits(run.trades_count)}</dd>
+                </>
               )}
-              <Button variant="secondary" onClick={() => setRetry((value) => value + 1)}>
-                Обновить
-              </Button>
-              <p className={styles.note}>
-                Подробный отчёт и автоматическое обновление статуса будут доступны после подключения
-                соответствующих экранов.
-              </p>
-            </>
-          )
-        )}
-      </Card>
+            </dl>
+          </Card>
+        </>
+      )}
     </section>
   );
 }
-import { groupDigits } from '@/utils/groupDigits';

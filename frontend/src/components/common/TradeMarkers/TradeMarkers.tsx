@@ -6,21 +6,17 @@ import s from './TradeMarkers.module.css';
 export function TradeMarkers({
   trades,
   result,
-  points,
-  mode,
   first,
   span,
-  total,
+  scale,
   active,
   onSelect,
 }: {
   result: Result;
   trades: Trade[];
-  points: [number, number][];
-  mode: string;
   first: number;
   span: number;
-  total: number;
+  scale: (amount: number) => number;
   active: Trade | null;
   onSelect: (trade: Trade) => void;
 }) {
@@ -35,15 +31,14 @@ export function TradeMarkers({
     return () => observer.disconnect();
   }, []);
   const [hovered, setHovered] = useState<Trade | null>(null);
-  const start = Date.parse(result.period.slice(0, 10));
   const placed: { x: number; y: number }[] = [];
   const markers = trades.map((trade, index) => {
     const fraction = tradeDay(trade, first) / span;
     if (fraction < 0 || fraction > 1) return null;
     const buy = trade.side === 'Покупка';
-    const sample = sampleCurve(result, points, (1000 * tradeDay(trade, start)) / total, mode);
+    const sample = sampleCurve(result.equityCurve, Date.parse(trade.timestamp));
     const x = fraction * size.width;
-    const anchor = (sample.y * size.height) / 300;
+    const anchor = sample ? (scale(Number(sample.equity)) * size.height) / 300 : size.height / 2;
     // Keep the tip on the curve. Only stack orders that share the same space.
     const direction = buy ? 1 : -1;
     let y = anchor + direction * 4;

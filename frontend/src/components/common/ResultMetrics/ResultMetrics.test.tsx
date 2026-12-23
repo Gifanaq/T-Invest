@@ -1,9 +1,17 @@
 import { render, screen } from '@testing-library/react';
 import { ResultMetrics } from './ResultMetrics';
 import s from './ResultMetrics.module.css';
-import { results } from '@/mocks';
-const result = results.find((item) => item.id === 'R-0041');
+import { makeRunDetail } from '../../../../tests/apiFixtures';
+import { toResult } from '@/utils/toResult';
+const result = toResult(makeRunDetail({ final_equity: '950000' }));
 if (!result) throw new Error('Missing fixture');
+
+it('shows five summary cards and keeps additional metrics in the report data', () => {
+  render(<ResultMetrics result={result} />);
+  expect(screen.getByText('комиссия + проскальзывание')).toBeInTheDocument();
+  expect(screen.queryByText('Сделок')).not.toBeInTheDocument();
+  expect(result.metrics).toHaveLength(9);
+});
 
 it('shows negative returns and losses in red', () => {
   render(

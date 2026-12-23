@@ -121,7 +121,6 @@ export function TradesTable({
           {expanded ? 'Свернуть' : 'Показать все сделки'}
         </Button>
       )}
-      {r.tradeNote && <small>Часть сделок добавлена для примера.</small>}
     </Card>
   );
 }

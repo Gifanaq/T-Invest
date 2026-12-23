@@ -1,7 +1,12 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { TradeFilters } from './TradeFilters';
-import { results } from '@/mocks';
-const result = results.find((item) => item.id === 'R-0041');
+import { makeRunDetail } from '../../../../tests/apiFixtures';
+import { toResult } from '@/utils/toResult';
+const fixture = makeRunDetail();
+const trade = fixture.report_data?.trades[0];
+if (!trade || !fixture.report_data) throw new Error('Missing fixture');
+fixture.report_data.trades.push({ ...trade, ticker: 'LKOH' }, { ...trade, ticker: 'LKOH' });
+const result = toResult(fixture);
 if (!result) throw new Error('Missing fixture');
 
 it('offers each ticker once and preserves the other filters', () => {

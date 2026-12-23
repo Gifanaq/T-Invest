@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { createRun, listSecurities } from '@/services/api';
 import { ApiError } from '@/services/api/errors';
 import { useDatasetStore } from '@/stores';
-import { makeDataset, makeRun, makeSecurity } from '../../../tests/apiFixtures';
+import { makeDataset, makeRun, makeRunDetail, makeSecurity } from '../../../tests/apiFixtures';
 
 import { ResearchPage } from './ResearchPage';
 
@@ -15,9 +15,9 @@ vi.mock('@/services/api', () => ({
   createRun: vi.fn(),
 }));
 
-function renderResearch() {
+function renderResearch(state?: unknown) {
   return render(
-    <MemoryRouter initialEntries={['/research']}>
+    <MemoryRouter initialEntries={[{ pathname: '/research', state }]}>
       <Routes>
         <Route path="/research" element={<ResearchPage />} />
         <Route path={`/research/${makeRun().id}`} element={<p>Статус запуска</p>} />
@@ -135,5 +135,33 @@ describe('ResearchPage', () => {
     await userEvent.clear(capital);
     await userEvent.type(capital, '500abc,25,99');
     expect(capital).toHaveValue('500,25');
+  });
+
+  it('restores a run for repetition without launching it automatically', async () => {
+    vi.mocked(listSecurities).mockResolvedValue([makeSecurity('SBER')]);
+    useDatasetStore.setState({ selectedId: 'dataset-11' });
+    renderResearch({ passport: makeRunDetail().passport_config, originalId: makeRun().id });
+
+    expect(await screen.findByLabelText('Версия данных')).toHaveValue('dataset-12');
+    expect(screen.getByLabelText('Seed')).toHaveValue('42');
+    expect(screen.getByRole('radio', { name: /Buy & Hold/ })).toBeChecked();
+    expect(createRun).not.toHaveBeenCalled();
+    const button = screen.getByRole('button', { name: /Запустить/ });
+    expect(button).toBeEnabled();
+    await userEvent.click(button);
+    expect(createRun).toHaveBeenCalledWith(
+      expect.objectContaining({
+        dataset_id: 'dataset-12',
+        seed: 42,
+        strategy: { name: 'buy_and_hold', allocation_pct: 100 },
+      }),
+    );
+  });
+
+  it('disables repetition when its source dataset is unavailable', async () => {
+    useDatasetStore.setState({ datasets: [], selectedId: null });
+    renderResearch({ passport: makeRunDetail().passport_config, originalId: makeRun().id });
+    expect(await screen.findByRole('button', { name: /Запустить/ })).toBeDisabled();
+    expect(createRun).not.toHaveBeenCalled();
   });
 });

@@ -1,26 +1,43 @@
 import { render, screen } from '@testing-library/react';
 import { TradeMarkers } from './TradeMarkers';
-import { results } from '@/mocks';
-const result = results.find((item) => item.id === 'R-0041');
+import { makeRunDetail } from '../../../../tests/apiFixtures';
+import { toResult } from '@/utils/toResult';
+
+const result = toResult(makeRunDetail());
 if (!result) throw new Error('Missing fixture');
 
-it('omits trades outside the visible range', () => {
+it('places trades from real timestamps and opens linked details', () => {
+  const onSelect = vi.fn();
   render(
     <TradeMarkers
       result={result}
       trades={result.trades}
-      points={[
-        [0, 248],
-        [1000, 35],
-      ]}
-      mode="Линия"
-      first={Date.parse('2020-01-03')}
+      first={Date.parse('2021-01-04')}
+      span={1089}
+      scale={() => 150}
+      active={null}
+      onSelect={onSelect}
+    />,
+  );
+  const marker = screen.getByRole('button', { name: /SBER Покупка/ });
+  expect(marker).toBeInTheDocument();
+  marker.click();
+  expect(onSelect).toHaveBeenCalledWith(result.trades[0]);
+});
+
+it('omits trades outside the visible date window', () => {
+  if (!result.trades[0]) throw new Error('Missing trade');
+  const trade = { ...result.trades[0], timestamp: '2021-06-01T00:00:00Z' };
+  render(
+    <TradeMarkers
+      result={result}
+      trades={[trade]}
+      first={Date.parse('2021-01-04')}
       span={7}
-      total={1823}
+      scale={() => 150}
       active={null}
       onSelect={vi.fn()}
     />,
   );
-  expect(screen.getAllByRole('button')).toHaveLength(4);
-  expect(screen.queryByRole('button', { name: /Продажа/ })).toBeNull();
+  expect(screen.queryByRole('button')).toBeNull();
 });

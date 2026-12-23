@@ -2,8 +2,13 @@ import { render, screen, within } from '@testing-library/react';
 import { TradesTable } from './TradesTable';
 import s from './TradesTable.module.css';
 import { emptyFilters } from '@/hooks';
-import { results } from '@/mocks';
-const result = results.find((item) => item.id === 'R-0041');
+import { makeRunDetail } from '../../../../tests/apiFixtures';
+import { toResult } from '@/utils/toResult';
+const fixture = makeRunDetail();
+const trade = fixture.report_data?.trades[0];
+if (!trade || !fixture.report_data) throw new Error('Missing fixture');
+fixture.report_data.trades.push({ ...trade, requested_qty: '1300' });
+const result = toResult(fixture);
 if (!result) throw new Error('Missing fixture');
 
 it('distinguishes partial and completed trades', () => {

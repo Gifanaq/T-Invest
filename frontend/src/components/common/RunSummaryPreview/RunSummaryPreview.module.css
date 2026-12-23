@@ -28,17 +28,12 @@
   margin: 0;
 }
 
-.details dt,
-.note {
+.details dt {
   color: var(--color-text-muted);
 }
 
-.note,
 .error {
   margin: 0;
   font-size: 0.75rem;
-}
-
-.error {
   color: var(--color-danger);
 }

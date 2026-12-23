@@ -15,7 +15,6 @@ export function RunPassport({ passport }: { passport: Result['passport'] }) {
           </div>
         ))}
       </dl>
-      <span className={s.green}>✓ Повторный запуск дал тот же результат</span>
     </Card>
   );
 }

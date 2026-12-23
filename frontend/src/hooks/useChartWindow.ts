@@ -2,8 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Result, Trade } from '@/types';
 import { DAY, MIN_DAYS, dateFormat, pointerFraction, tradeDay } from '@/utils';
 export function useChartWindow(result: Result) {
-  const [start, end] = result.period.split(' — ').map(Date.parse) as [number, number];
-  const total = (end - start) / DAY;
+  const start = Date.parse(result.equityCurve[0]?.timestamp ?? result.raw.period_start);
+  const end = Date.parse(result.equityCurve.at(-1)?.timestamp ?? result.raw.period_end);
+  const total = Math.max(1, (end - start) / DAY || 1);
   const [{ period, position, span }, setWindow] = useState({
     period: 'Весь период',
     position: 0,
@@ -17,24 +18,28 @@ export function useChartWindow(result: Result) {
       const days = Math.min(30, current.span);
       return {
         period: 'Свой масштаб',
-        span: days,
+        span: Math.max(1, days),
         position: Math.max(0, Math.min(total - days, day - Math.floor(days / 2))),
       };
     });
     svgRef.current?.scrollIntoView?.({ block: 'center' });
   };
   const move = (day: number) =>
-    setWindow({ period, span, position: Math.max(0, Math.min(limit, Math.round(day))) });
+    setWindow({ period, span, position: Math.max(0, Math.min(limit, day)) });
   const select = (value: string) => {
     const from = new Date(end);
     from.setUTCMonth(from.getUTCMonth() - (value === 'Год' ? 12 : 3));
-    const days = value === 'Весь период' ? total : Math.min(total, (end - from.getTime()) / DAY);
+    const days =
+      value === 'Весь период' ? total : Math.max(1, Math.min(total, (end - from.getTime()) / DAY));
     setWindow({ period: value, position: total - days, span: days });
   };
   const zoom = useCallback(
     (factor: number, anchor = 0.5) => {
       setWindow((current) => {
-        const days = Math.max(MIN_DAYS, Math.min(total, Math.round(current.span * factor)));
+        const days = Math.max(
+          Math.min(MIN_DAYS, total),
+          Math.min(total, Math.round(current.span * factor)),
+        );
         if (days === current.span) return current;
         const left = Math.round(current.position + (current.span - days) * anchor);
         return {
@@ -54,14 +59,17 @@ export function useChartWindow(result: Result) {
     const scaleBy = (factor: number, x: number) => {
       const previous = wheelSpan.current;
       const base = previous !== null && Math.round(previous) === span ? previous : span;
-      const next = Math.min(total, Math.max(MIN_DAYS, base * factor));
+      const next = Math.min(total, Math.max(Math.min(MIN_DAYS, total), base * factor));
       wheelSpan.current = next;
       zoom(next / span, pointerFraction(svg, x));
     };
     const wheel = (event: WheelEvent) => {
-      if (event.metaKey || !event.deltaY) return;
+      if (total <= MIN_DAYS || event.metaKey || !event.deltaY) return;
       const pinch = event.ctrlKey;
-      if (!pinch && ((event.deltaY > 0 && !limit) || (event.deltaY < 0 && span === MIN_DAYS)))
+      if (
+        !pinch &&
+        ((event.deltaY > 0 && !limit) || (event.deltaY < 0 && span <= Math.min(MIN_DAYS, total)))
+      )
         return;
       event.preventDefault();
       const delta = event.deltaY * (event.deltaMode === 1 ? 32 : event.deltaMode === 2 ? 100 : 1);
@@ -88,7 +96,7 @@ export function useChartWindow(result: Result) {
       if (!current || !(scale > 0)) return;
       event.preventDefault();
       const factor = current.scale / scale;
-      const days = Math.max(MIN_DAYS, Math.min(total, Math.round(span * factor)));
+      const days = Math.max(Math.min(MIN_DAYS, total), Math.min(total, Math.round(span * factor)));
       if (days !== span) {
         zoom(days / span, current.anchor);
         current.scale *= span / days;
@@ -107,14 +115,15 @@ export function useChartWindow(result: Result) {
     };
   }, [zoom, span, total]);
   const first = start + position * DAY;
-  const range = dateFormat.format(first) + ' — ' + dateFormat.format(first + span * DAY);
-  const labels =
-    limit === 0
-      ? result.xLabels
-      : Array.from({ length: 5 }, (_, i) =>
-          dateFormat.format(first + (span * DAY * i) / 4).slice(0, 5),
-        );
-  // Mock chart coordinates cover the entire run from 0 to 1000.
+  const visibleEnd = Math.min(end, first + span * DAY);
+  const range = dateFormat.format(first) + ' — ' + dateFormat.format(visibleEnd);
+  const labels = Array.from(
+    { length: end === start ? 1 : Math.min(5, Math.floor(span) + 1) },
+    (_, i) =>
+      dateFormat
+        .format(first + ((visibleEnd - first) * i) / Math.max(1, Math.min(4, Math.floor(span))))
+        .slice(0, span > 365 ? 10 : 5),
+  );
   const viewBox = `${(1000 * position) / total} 0 ${(1000 * span) / total} 300`;
   return {
     period,

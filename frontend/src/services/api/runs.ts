@@ -1,6 +1,7 @@
 import type {
   BacktestRunRequest,
   RunCreatedResponse,
+  RunDetailResponse,
   RunSummaryResponse,
   StrategyId,
 } from '@/types';
@@ -31,4 +32,8 @@ export function getRunSummary(id: string, signal?: AbortSignal): Promise<RunSumm
 
 export function createRun(request: BacktestRunRequest): Promise<RunCreatedResponse> {
   return apiRequest<RunCreatedResponse>('/runs', { method: 'POST', data: request });
+}
+
+export function getRunResult(id: string, signal?: AbortSignal): Promise<RunDetailResponse> {
+  return apiRequest<RunDetailResponse>(`/runs/${encodeURIComponent(id)}/result`, { signal });
 }
