@@ -80,8 +80,8 @@ function SignalPlot({
   const chart = useChartWindow(result, start, end, () => setDismissed(selection));
   const { first, visibleEnd } = chart;
   const model = useMemo(
-    () => buildSignals(source, first, visibleEnd, showIndicators, showTrades),
-    [source, first, visibleEnd, showIndicators, showTrades],
+    () => buildSignals(source, first, visibleEnd, showIndicators),
+    [source, first, visibleEnd, showIndicators],
   );
   const { visible, lines, scale, zScale, threshold, score } = model;
   const selectedTrade =
@@ -187,7 +187,7 @@ function SignalPlot({
               </svg>
               {showTrades && (
                 <TradeMarkers
-                  executionPrice
+                  closeAt={model.closeAt}
                   trades={model.trades}
                   result={result}
                   scale={scale}

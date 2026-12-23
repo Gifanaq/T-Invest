@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useTradeWindow } from './useTradeWindow';
 import { Button } from '@/components/ui/Button';
 import { TradeFilters } from '@/components/common/TradeFilters';
 import type { Trade, TradeFilterValues, Result, TradeSelection } from '@/types';
@@ -36,15 +36,14 @@ export function TradesTable({
   onHover: (trade: Trade | null) => void;
   onSelect: (trade: Trade) => void;
 }) {
-  const selectedRow = useRef<HTMLTableRowElement>(null);
-  useEffect(() => {
-    if (selection?.target === 'table') {
-      selectedRow.current?.scrollIntoView?.({ block: 'center' });
-      selectedRow.current?.querySelector('button')?.focus({ preventScroll: true });
-    }
-  }, [selection]);
-
   const rows = expanded ? newestFirst : newestFirst.slice(0, previewSize);
+  const { viewport, selectedRow, start, end, rowHeight, setTop } = useTradeWindow(rows, selection);
+  const spacer = (count: number) =>
+    count > 0 && (
+      <tr aria-hidden="true">
+        <td colSpan={r.columns.length} className={s.spacer} style={{ height: count * rowHeight }} />
+      </tr>
+    );
   return (
     <Card
       as="section"
@@ -57,8 +56,12 @@ export function TradesTable({
       }
     >
       <TradeFilters filters={filters} onFilter={onFilter} trades={r.trades} />
-      <div className={s.scroll}>
-        <table id="trades" aria-label="Сделки">
+      <div
+        ref={viewport}
+        className={cn(s.scroll, expanded && s.expanded)}
+        onScroll={(event) => setTop(event.currentTarget.scrollTop)}
+      >
+        <table id="trades" aria-label="Сделки" aria-rowcount={rows.length + 1}>
           <thead>
             <tr>
               {r.columns.map((label) => (
@@ -69,9 +72,11 @@ export function TradesTable({
             </tr>
           </thead>
           <tbody>
-            {rows.map((row, i) => (
+            {spacer(start)}
+            {rows.slice(start, end).map((row, i) => (
               <tr
-                key={i}
+                key={start + i}
+                aria-rowindex={start + i + 2}
                 aria-current={selection?.trade === row}
                 ref={selection?.trade === row ? selectedRow : null}
                 className={cn(s.tradeRow, selection?.trade === row && s.selectedTrade)}
@@ -105,6 +110,7 @@ export function TradesTable({
                 </td>
               </tr>
             ))}
+            {spacer(rows.length - end)}
           </tbody>
         </table>
       </div>

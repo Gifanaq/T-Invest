@@ -90,6 +90,35 @@ describe('ResultsPage', () => {
     expect(screen.getByText('6 из 8')).toBeInTheDocument();
   });
 
+  it('virtualizes 3000 expanded trades and scrolls to later rows', async () => {
+    const run = makeRunDetail();
+    const trade = run.report_data?.trades[0];
+    if (!trade || !run.report_data) throw new Error('Missing fixture');
+    run.report_data.trades = Array.from({ length: 3000 }, (_, i) => ({
+      ...trade,
+      timestamp: new Date(Date.UTC(2021, 0, 1 + i)).toISOString(),
+    }));
+    mockedGetRunResult.mockResolvedValue(run);
+    renderPath('/results/12345678-1234-1234-1234-123456789012');
+    const table = await screen.findByRole('table', { name: 'Сделки' });
+    fireEvent.click(screen.getByRole('button', { name: 'Показать все сделки' }));
+    const body = table.querySelector('tbody');
+    if (!body) throw new Error('Expected trade table body');
+    const firstRow = within(body).getAllByRole('row')[0];
+    if (!firstRow) throw new Error('Expected first trade row');
+    const firstIndex = firstRow.getAttribute('aria-rowindex');
+    expect(body.querySelectorAll('tr').length).toBeLessThan(100);
+
+    const scrollContainer = table.parentElement;
+    if (!scrollContainer) throw new Error('Expected table scroll container');
+    Object.defineProperty(scrollContainer, 'scrollTop', { configurable: true, value: 4800 });
+    fireEvent.scroll(scrollContainer);
+    await waitFor(() => {
+      const nextFirstRow = within(body).getAllByRole('row')[0];
+      expect(nextFirstRow?.getAttribute('aria-rowindex')).not.toBe(firstIndex);
+    });
+  });
+
   it('downloads CSV/report and repeats with passport state', async () => {
     mockedGetRunResult.mockResolvedValue(makeRunDetail());
     const router = renderPath('/results/12345678-1234-1234-1234-123456789012');

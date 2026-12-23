@@ -20,6 +20,23 @@ const renderChart = (equityCurve = result.equityCurve) =>
     />,
   );
 
+it('offers only shorter presets for a January intraday chart', () => {
+  const point = result.equityCurve[0];
+  if (!point) throw new Error('Missing fixture');
+  renderChart(
+    ['03T08:30', '03T08:31', '31T08:30'].map((time) => ({
+      ...point,
+      timestamp: `2024-01-${time}:00Z`,
+    })),
+  );
+  expect(screen.queryByRole('button', { name: '3 мес' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Год' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Неделя' }));
+  expect(screen.getByText(/24\.01\.2024.*31\.01\.2024/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'День' }));
+  expect(screen.getByText(/30\.01\.2024.*31\.01\.2024/)).toBeInTheDocument();
+});
+
 it('zooms hourly candles to one bar and shows Moscow time', () => {
   const point = result.equityCurve[0];
   if (!point) throw new Error('Missing fixture');

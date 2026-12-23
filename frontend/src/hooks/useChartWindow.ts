@@ -38,13 +38,26 @@ export function useChartWindow(
   };
   const move = (day: number) =>
     setWindow({ period, span, position: Math.max(0, Math.min(limit, day)) });
-  const select = (value: string) => {
+  const monthsBack = (months: number) => {
     const from = new Date(end);
-    from.setUTCMonth(from.getUTCMonth() - (value === 'Год' ? 12 : 3));
-    const days =
-      value === 'Весь период'
-        ? total
-        : Math.max(step, Math.min(total, (end - from.getTime()) / DAY));
+    const day = from.getUTCDate();
+    from.setUTCMonth(from.getUTCMonth() - months, 1);
+    const lastDay = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + 1, 0));
+    from.setUTCDate(Math.min(day, lastDay.getUTCDate()));
+    return (end - from.getTime()) / DAY;
+  };
+  const quarter = monthsBack(3);
+  const periods = new Map<string, number>([['Весь период', total]]);
+  const year = monthsBack(12);
+  if (year < total) periods.set('Год', year);
+  if (quarter < total) periods.set('3 мес', quarter);
+  else {
+    if (total > 7 && minSpan <= 7) periods.set('Неделя', 7);
+    if (total > 1 && intraday) periods.set('День', 1);
+  }
+  const select = (value: string) => {
+    const days = periods.get(value);
+    if (days === undefined) return;
     setWindow({ period: value, position: total - days, span: days });
   };
   const zoom = useCallback(
@@ -180,6 +193,7 @@ export function useChartWindow(
   const viewBox = `${(1000 * position) / total} 0 ${(1000 * span) / total} 300`;
   return {
     period,
+    periods: [...periods.keys()],
     cursor,
     setCursor,
     interaction,

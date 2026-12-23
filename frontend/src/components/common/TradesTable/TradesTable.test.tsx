@@ -30,3 +30,25 @@ it('distinguishes partial and completed trades', () => {
   expect(table.getByText('Частично')).toHaveClass(String(s.partial));
   expect(table.getAllByText('Исполнена')[0]).toHaveClass(String(s.filled));
 });
+
+it('focuses an offscreen trade selected from the chart', () => {
+  const first = result.trades[0];
+  if (!first) throw new Error('Missing fixture trade');
+  const target = { ...first, ticker: 'GAZP' };
+  const rows = [...Array.from({ length: 2999 }, () => ({ ...first })), target];
+  render(
+    <TradesTable
+      result={result}
+      newestFirst={rows}
+      previewSize={6}
+      filters={emptyFilters}
+      expanded
+      selection={{ target: 'table', trade: target }}
+      onFilter={vi.fn()}
+      setExpanded={vi.fn()}
+      onSelect={vi.fn()}
+      onHover={vi.fn()}
+    />,
+  );
+  expect(screen.getByRole('button', { name: /Показать на графике GAZP/ })).toHaveFocus();
+});

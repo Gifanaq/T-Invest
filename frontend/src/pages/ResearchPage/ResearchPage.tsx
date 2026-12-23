@@ -66,9 +66,28 @@ function mapIssues(error: ApiError, values: ResearchFormValues): ResearchFormErr
 }
 
 function fitDateRange(values: ResearchFormValues, from: string, to: string) {
-  const dateFrom = values.dateFrom < from || values.dateFrom > to ? from : values.dateFrom;
-  const dateTo = values.dateTo > to || values.dateTo < from ? to : values.dateTo;
-  return dateFrom < dateTo ? { dateFrom, dateTo } : { dateFrom: from, dateTo: to };
+  let dateFrom = values.dateFrom < from || values.dateFrom > to ? from : values.dateFrom;
+  let dateTo = values.dateTo > to || values.dateTo < from ? to : values.dateTo;
+  if (dateFrom >= dateTo) {
+    dateFrom = from;
+    dateTo = to;
+  }
+  const { stressStartDate, stressEndDate } = values;
+  if (stressStartDate >= dateFrom && stressEndDate <= dateTo && stressStartDate <= stressEndDate) {
+    return { dateFrom, dateTo };
+  }
+
+  const duration = Date.parse(stressEndDate) - Date.parse(stressStartDate);
+  const start = Date.parse(dateFrom);
+  const end = Date.parse(dateTo);
+  const span = Number.isFinite(duration) && duration >= 0 ? Math.min(duration, end - start) : 0;
+  const adjustedStart = stressStartDate > dateFrom ? end - span : start;
+  return {
+    dateFrom,
+    dateTo,
+    stressStartDate: new Date(adjustedStart).toISOString().slice(0, 10),
+    stressEndDate: new Date(adjustedStart + span).toISOString().slice(0, 10),
+  };
 }
 
 export function ResearchPage() {
@@ -110,7 +129,7 @@ export function ResearchPage() {
   );
   const [draft, setValues] = useState<ResearchFormValues>(() => {
     if (passport) return fromPassport(passport);
-    const defaults = createDefaultResearchValues(selectedId ?? '');
+    const defaults = createDefaultResearchValues(selectedVersion?.id ?? '');
     return selectedVersion
       ? {
           ...defaults,

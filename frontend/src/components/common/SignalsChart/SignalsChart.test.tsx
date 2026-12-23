@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { SignalsChart } from './SignalsChart';
+import { buildSignals, prepareSignals } from './buildSignals';
 import { makeRunDetail } from '../../../../tests/apiFixtures';
 import { toResult } from '@/utils/toResult';
 
@@ -39,6 +40,15 @@ const result = toResult(
 if (!result) throw new Error('Missing fixture');
 
 describe('SignalsChart', () => {
+  it('places markers on the selected close line between candles', () => {
+    const source = prepareSignals(result, 'SBER');
+    const { closeAt } = buildSignals(source, source.start, source.end, true);
+    const first = Date.parse('2021-01-04T20:59:59Z');
+    expect(closeAt(first)).toBe(272);
+    expect(closeAt(first + 12 * 60 * 60 * 1000)).toBe(273);
+    expect(closeAt(first - 1)).toBeNull();
+  });
+
   it('rescales prices when the period moves away from an extreme price and trade', () => {
     const report = {
       ...result,

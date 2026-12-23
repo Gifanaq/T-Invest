@@ -42,7 +42,7 @@ it('omits trades outside the visible date window', () => {
   expect(screen.queryByRole('button')).toBeNull();
 });
 
-it('anchors executed signals at their execution price and reports hover', () => {
+it('anchors signals at the close and preserves the execution price on hover', () => {
   const firstTrade = result.trades[0];
   if (!firstTrade) throw new Error('Missing fixture trade');
   const trade = { ...firstTrade, price: '123,45' };
@@ -58,7 +58,7 @@ it('anchors executed signals at their execution price and reports hover', () => 
       span={1089}
       scale={scale}
       active={null}
-      executionPrice
+      closeAt={() => 120}
       onHover={onHover}
       onSelect={vi.fn()}
     />,
@@ -66,7 +66,8 @@ it('anchors executed signals at their execution price and reports hover', () => 
   const marker = screen.getByRole('button', {
     name: `${trade.side} ${trade.ticker} ${trade.time} МСК`,
   });
-  expect(scale).toHaveBeenCalledWith(123.45);
+  expect(scale).toHaveBeenCalledWith(120);
+  expect(scale).not.toHaveBeenCalledWith(123.45);
   expect(screen.getAllByRole('button')).toHaveLength(1);
   fireEvent.pointerEnter(marker);
   expect(onHover).toHaveBeenLastCalledWith(trade);
@@ -76,7 +77,7 @@ it('anchors executed signals at their execution price and reports hover', () => 
 
 it.each([true, false])(
   'splits nearby trades on zoom and regroups on reset (signals: %s)',
-  (executionPrice) => {
+  (signals) => {
     const trade = result.trades[0];
     if (!trade) throw new Error('Missing fixture trade');
     const first = Date.parse(trade.timestamp);
@@ -90,7 +91,7 @@ it.each([true, false])(
         span={span}
         scale={() => 150}
         active={null}
-        executionPrice={executionPrice}
+        closeAt={signals ? () => 120 : undefined}
         onSelect={vi.fn()}
       />
     );

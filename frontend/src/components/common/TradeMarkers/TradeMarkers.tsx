@@ -14,7 +14,7 @@ export function TradeMarkers({
   scale,
   active,
   onSelect,
-  executionPrice = false,
+  closeAt,
   onHover,
 }: {
   result: Result;
@@ -24,7 +24,7 @@ export function TradeMarkers({
   scale: (amount: number) => number;
   active: Trade | null;
   onSelect: (trade: Trade) => void;
-  executionPrice?: boolean;
+  closeAt?: (time: number) => number | null;
   onHover?: (trade: Trade | null) => void;
 }) {
   const container = useRef<HTMLDivElement>(null);
@@ -77,17 +77,13 @@ export function TradeMarkers({
     if (!Number.isFinite(fraction) || fraction < 0 || fraction > 1) return;
     const buy = trade.side === 'Покупка';
     const price = Number(trade.price.replace(',', '.'));
-    if (executionPrice && (trade.status === 'Отклонена' || !Number.isFinite(price) || price <= 0))
+    if (closeAt && (trade.status === 'Отклонена' || !Number.isFinite(price) || price <= 0))
       return;
-    const sample = executionPrice
-      ? null
-      : sampleCurve(result.equityCurve, Date.parse(trade.timestamp));
+    const time = Date.parse(trade.timestamp);
+    const value = closeAt ? closeAt(time) : sampleCurve(result.equityCurve, time)?.equity;
+    if (closeAt && value == null) return;
     const x = fraction * size.width;
-    const anchor = executionPrice
-      ? (scale(price) * size.height) / 300
-      : sample
-        ? (scale(Number(sample.equity)) * size.height) / 300
-        : size.height / 2;
+    const anchor = value == null ? size.height / 2 : (scale(Number(value)) * size.height) / 300;
     if (!Number.isFinite(anchor)) return;
     // Both charts provide time-ordered trades, in ascending or descending order.
     // Compare with the first marker, so a dense chain cannot swallow the entire chart.
@@ -126,7 +122,7 @@ export function TradeMarkers({
           aria-label={
             group.length > 1
               ? `Выбрать сделку: ${group.length}, ${ticker} ${side}`
-              : executionPrice
+              : closeAt
                 ? `${side} ${ticker} ${time} МСК`
                 : `Открыть сделку ${ticker} ${side} ${time}`
           }

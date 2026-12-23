@@ -43,6 +43,28 @@ describe('ResearchPage', () => {
     vi.mocked(listSecurities).mockResolvedValue([makeSecurity('GAZP', 'dataset-11')]);
   });
 
+  it('fits the default stress scenario to the active minute dataset', () => {
+    useDatasetStore.setState({
+      datasets: [makeDataset({ timeframe: '1', period_start: '2024-01-01', period_end: '2024-01-31' })],
+    });
+    renderResearch();
+    expect(screen.getByLabelText('Начало')).toHaveValue('2024-01-01');
+    expect(screen.getByLabelText('Окончание')).toHaveValue('2024-01-15');
+  });
+
+  it('shortens the stress scenario when switching to a shorter dataset', async () => {
+    useDatasetStore.setState({
+      datasets: [
+        makeDataset(),
+        makeDataset({ id: 'dataset-11', period_start: '2024-01-10', period_end: '2024-01-12' }),
+      ],
+    });
+    renderResearch();
+    await userEvent.selectOptions(screen.getByLabelText('Версия данных'), 'dataset-11');
+    expect(screen.getByLabelText('Начало')).toHaveValue('2024-01-10');
+    expect(screen.getByLabelText('Окончание')).toHaveValue('2024-01-12');
+  });
+
   it('updates passport live when strategy or data version changes', async () => {
     renderResearch();
 

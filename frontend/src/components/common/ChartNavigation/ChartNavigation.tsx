@@ -11,13 +11,13 @@ export function ChartNavigation({
   window: ReturnType<typeof useChartWindow>;
   children?: ReactNode;
 }) {
-  const { period, select, position, limit, span, move, range, zoom, total } = window;
+  const { period, select, position, limit, span, move, range, zoom } = window;
   return (
     <>
       <div className={s.controls}>
         <SegmentedControl
           label="Период"
-          options={total <= 365 ? ['Весь период', '3 мес'] : ['Весь период', 'Год', '3 мес']}
+          options={window.periods}
           active={[period]}
           select={select}
         />
